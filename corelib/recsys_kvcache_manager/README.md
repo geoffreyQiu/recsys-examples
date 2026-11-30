@@ -13,6 +13,7 @@ It supports lookup, offloading to lower-tier storage, onboarding to GPU memory f
 - [Installation](#installation)
 - [Basic APIs](#basic-apis)
 - [FlexKV Backend Options](#flexkv-backend-options)
+- [Native KV-Cache Runtime](#native-kv-cache-runtime)
 - [Important Notes](#important-notes)
 - [Examples](#example)
 - [Future Plans](#future-plans)
@@ -120,13 +121,86 @@ enable_3rd_remote: false
 
 Before using SSD cache, update `ssd_cache_dir` to a writable local SSD path and set `ssd_cache_gb` > 0.
 
+## Native KV-Cache Runtime
+
+`kvcache_manager_ops.so`, used by AOTI export, native C++ replay and Triton,
+runs one process-wide runtime configured by the YAML at
+`KVCACHE_MANAGER_CONFIG_FILE`. It owns the GPU cache and the FlexKV connection.
+
+**Requests.** A request is the operator sequence of one model call:
+`lookup`, `allocate`, `onboard_launch`, `onboard_wait`, the model, then
+`offload_launch` and `request_finish`.
+
+- Each thread runs one request at a time; requests of different threads, such
+  as Triton model instances, run concurrently on their own CUDA streams. Size
+  `num_primary_cache_pages` for the batches of all concurrent instances.
+- A request owns its users until it commits, at `offload_launch` or
+  `request_finish`; another request that needs them waits. A request that
+  fails before committing is rolled back.
+- A request idle for `request_timeout_ms` while another needs its users or
+  pages is revoked: its remaining operators fail.
+- Do not capture these operators in a CUDA graph.
+
+**CPU tier (FlexKV).** `lookup` queries FlexKV only for GPU misses;
+`onboard_launch` starts one batched GET and `onboard_wait` waits for it.
+`offload_launch` publishes new complete pages in the background, one transfer
+per user at a time, within `offload_max_inflight_pages`; a later request
+publishes what was dropped.
+
+**Failures.** `allocate` waits up to `drain_timeout_ms` for capacity, then
+fails with `cache_capacity_busy` without changing the cache. A failed or
+timed-out onboard fails its request; a failed publication leaves the history
+unpublished. A FlexKV connection error disables the CPU tier until shutdown:
+`fail_open` then treats CPU-tier rows as misses, and `fail_close` fails
+requests that need them. Startup needs the FlexKV server; after a failed
+startup, restart the server before retrying.
+
+**Shutdown.** `shutdown_runtime` drains transfers, then frees the cache; on
+timeout it raises and can be retried. Storage that an unfinished transfer may
+still write is kept. Stop the FlexKV server afterwards.
+
+| Optional YAML key | Default | Meaning |
+|---|---|---|
+| `batch_lookup` | `1` | Pipelined `get_match` for GPU misses. |
+| `host_lookup_filter` | `1` for a CPU-only tier | Skip `get_match` for users this runtime never published. Valid only while the server holds nothing else. |
+| `host_kvstorage_fail_policy` | `fail_open` | Behavior when FlexKV fails after startup. |
+| `onload_timeout_ms` | 30000 | Onboarding deadline; `0` uses the default. |
+| `request_timeout_ms` | 5000 | Idle time after which a request that blocks another is revoked. |
+| `drain_timeout_ms` | 30000 | Limit on waits for users, pages, flush and shutdown. |
+| `startup_timeout_ms` | 30000 | Wait for the FlexKV server at startup. |
+| `flexkv_rpc_timeout_ms` | 25000 | FlexKV reply timeout. |
+| `offload_reap_interval_us` | 1000 | Background reaping period. |
+| `offload_max_inflight_pages` | max(pages/4, one batch), at most pages | Publication backlog limit; `0` means unlimited. |
+| `offload_min_new_tokens` | `tokens_per_page` | Publish a history only after this many new tokens (at least one page). |
+| `offload_completion_log_rows` | 4096 | Completed publications kept for `offload_reap_completed`. |
+
+**Diagnostics.** `offload_reap_completed` returns `(user_id, handle, status)`
+rows of publications completed since the last call. `offload_flush` drains all
+publications and raises if one failed. `runtime_stats` returns, in order:
+publications sent, completed, failed, dropped and pending; quarantined onboard
+transfers; rollbacks; completion rows dropped; CPU tier disabled; requests
+that waited for another request's users; revoked requests.
+
+**Tests and benchmark.** Run from the repository root with FlexKV installed.
+`KVCACHE_TEST_AOTI=1` adds AOTInductor graphs, which need the
+`recsys_kvcache_manager` package importable. `KVCACHE_TEST_REQUIRE=1` fails
+instead of skipping when the GPU, library or FlexKV is missing.
+
+```bash
+KVCACHE_MANAGER_OPS_LIB=corelib/recsys_kvcache_manager/build/kvcache_manager_ops.so \
+  pytest corelib/recsys_kvcache_manager/test/test_kvcache_runtime.py
+python corelib/recsys_kvcache_manager/test/bench_kvcache_runtime.py \
+  --library corelib/recsys_kvcache_manager/build/kvcache_manager_ops.so \
+  --case all --threads 2
+```
+
 ## Important Notes
 
 There are some **limitations** in the current implementation. These are expected to be resolved for broader use cases and better performance.
 
 1. API `allocate_kvcache` is host blocking, and cannot overlap with other operations.
 
-2. Only **one** GPU KV-cache manager is allowed per device, and only one inference instance is allowed for each GPU KV-cache manager.
+2. Only **one** GPU KV-cache manager is allowed per device. The Python `KVCacheManager` serves one inference instance; the native runtime above serves concurrent instances of one process.
 
 3. The `native` host backend is limited to at most **one** GPU KV-cache manager and one inference instance. Use it with `user_id`-based routing and inference instance isolation.
 
@@ -187,5 +261,5 @@ There are some **limitations** in the current implementation. These are expected
 
 ## Future Plans
 
-1. Support concurrent KV-cache operations across inference instances.
+1. Support concurrent inference instances in the Python `KVCacheManager`.
 2. Broaden Torch Export and AOTInductor coverage for recommender-model KV-cache inference paths in the Torch C++ runtime.
