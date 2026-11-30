@@ -4,6 +4,7 @@
 import argparse
 import json
 import sys
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -77,9 +78,10 @@ def _reference_logits(
 
 
 class LogitsCheck:
-    """Compares responses with the exported logits."""
+    """Compares responses with the exported logits; safe across threads."""
 
     def __init__(self) -> None:
+        self.lock = threading.Lock()
         self.checked = 0
         self.max_abs_diff = 0.0
         self.failures: list[str] = []
@@ -94,10 +96,11 @@ class LogitsCheck:
                 np.abs(logits.astype(np.float32) - reference.astype(np.float32)).max()
             )
             failed = not diff <= LOGITS_TOLERANCE
-        self.checked += 1
-        self.max_abs_diff = max(self.max_abs_diff, diff)
-        if failed:
-            self.failures.append(f"{request_id}: max_abs_diff={diff}")
+        with self.lock:
+            self.checked += 1
+            self.max_abs_diff = max(self.max_abs_diff, diff)
+            if failed:
+                self.failures.append(f"{request_id}: max_abs_diff={diff}")
 
 
 def _make_input(httpclient, name: str, array: np.ndarray):
@@ -372,18 +375,22 @@ def _offset_input_case_user_ids(
     return adjusted_input_cases
 
 
-def _build_cache_measurement_sets(
+def _user_id_stride(
     warmup_case: InputCase, measured_input_cases: Sequence[InputCase]
-) -> list[tuple[int, int, list[InputCase]]]:
+) -> int:
     all_original_user_ids = np.concatenate(
         [
             warmup_case[1][3],
             *[input_case[3] for _, input_case in measured_input_cases],
         ]
     )
-    user_id_stride = (
-        int(all_original_user_ids.max()) - int(all_original_user_ids.min()) + 1
-    )
+    return int(all_original_user_ids.max()) - int(all_original_user_ids.min()) + 1
+
+
+def _build_cache_measurement_sets(
+    warmup_case: InputCase, measured_input_cases: Sequence[InputCase]
+) -> list[tuple[int, int, list[InputCase]]]:
+    user_id_stride = _user_id_stride(warmup_case, measured_input_cases)
     return [
         (
             set_index,
@@ -410,6 +417,7 @@ def _run_input_cases(
     request_sequence: int,
     profile_records: list[dict[str, Any]],
     workflow: str = "kv-cache",
+    sequence_stride: int = 1,
     references: dict[int, np.ndarray] | None = None,
     logits_check: LogitsCheck | None = None,
 ):
@@ -454,8 +462,56 @@ def _run_input_cases(
                 "input_bytes": input_bytes,
             }
         )
-        request_sequence += 1
+        request_sequence += sequence_stride
     return result, request_sequence, total_latency_ns
+
+
+def _run_concurrently(
+    url: str,
+    httpclient,
+    model_name: str,
+    input_cases: list[InputCase],
+    outputs,
+    *,
+    concurrency: int,
+    request_sequence: int,
+    **kwargs,
+):
+    """Sends the cases over `concurrency` connections, one request in flight
+    on each: connection k sends cases k, k + concurrency, ... in order.
+    Request sequence numbers follow the case order."""
+    concurrency = max(1, min(concurrency, len(input_cases)))
+    results: list[Any] = [None] * concurrency
+    errors: list[BaseException] = []
+
+    def send(worker: int) -> None:
+        try:
+            client = httpclient.InferenceServerClient(
+                url=url,
+                connection_timeout=CLIENT_TIMEOUT_SECONDS,
+                network_timeout=CLIENT_TIMEOUT_SECONDS,
+            )
+            results[worker] = _run_input_cases(
+                client,
+                httpclient,
+                model_name,
+                input_cases[worker::concurrency],
+                outputs,
+                request_sequence=request_sequence + worker,
+                sequence_stride=concurrency,
+                **kwargs,
+            )[0]
+        except BaseException as exc:  # noqa: BLE001 - re-raised below
+            errors.append(exc)
+
+    threads = [threading.Thread(target=send, args=(k,)) for k in range(concurrency)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    if errors:
+        raise errors[0]
+    return results[-1], request_sequence + len(input_cases)
 
 
 def _report_logits_check(check: LogitsCheck) -> bool:
@@ -506,6 +562,15 @@ def parse_args() -> argparse.Namespace:
         help="Logical HSTU batch size for measured Triton requests.",
     )
     parser.add_argument(
+        "--concurrency",
+        type=int,
+        default=2,
+        help=(
+            "Requests in flight at once, one per connection; the model config "
+            "runs two instances."
+        ),
+    )
+    parser.add_argument(
         "--skip_cpu_hit_runs",
         action="store_true",
         help=(
@@ -538,7 +603,10 @@ def parse_args() -> argparse.Namespace:
             "per Triton call. Use this with Triton's TIMESTAMPS trace."
         ),
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.concurrency < 1:
+        parser.error("--concurrency must be at least 1")
+    return args
 
 
 def main() -> int:
@@ -566,14 +634,14 @@ def main() -> int:
         import tritonclient.http as httpclient
 
         outputs = [httpclient.InferRequestedOutput("OUTPUT__0")]
-        client = httpclient.InferenceServerClient(url=args.url)
         profile_records: list[dict[str, Any]] = []
-        result, _, _ = _run_input_cases(
-            client,
+        result, _ = _run_concurrently(
+            args.url,
             httpclient,
             model_name,
             measured_input_cases,
             outputs,
+            concurrency=args.concurrency,
             phase="replay",
             run_index=1,
             cache_set_index=0,
@@ -585,6 +653,7 @@ def main() -> int:
         if result is None:
             raise RuntimeError("No Triton requests were sent")
         if args.profile_jsonl is not None:
+            profile_records.sort(key=lambda record: record["request_sequence"])
             _write_profile_records(args.profile_jsonl, profile_records)
         print(
             f"Replayed {len(measured_input_cases)} non-KV batches with "
@@ -612,8 +681,9 @@ def main() -> int:
     cache_measurement_sets = _build_cache_measurement_sets(
         warmup_case, measured_input_cases
     )
+    user_id_stride = _user_id_stride(warmup_case, measured_input_cases)
     runs_per_set = len(CACHE_RUNS) - 1 if args.skip_cpu_hit_runs else len(CACHE_RUNS)
-    triton_request_count = WARMUP_COUNT + (
+    triton_request_count = WARMUP_COUNT * args.concurrency + (
         runs_per_set * CACHE_MEASUREMENT_SET_COUNT * len(measured_input_cases)
     )
     if args.print_triton_request_count_only:
@@ -623,11 +693,7 @@ def main() -> int:
     import tritonclient.http as httpclient
 
     outputs = [httpclient.InferRequestedOutput("OUTPUT__0")]
-    client = httpclient.InferenceServerClient(
-        url=args.url,
-        connection_timeout=CLIENT_TIMEOUT_SECONDS,
-        network_timeout=CLIENT_TIMEOUT_SECONDS,
-    )
+
     profile_records = []
     request_sequence = 0
 
@@ -641,21 +707,32 @@ def main() -> int:
         f"Validated cache phases: {measured_user_count} unique measured user IDs "
         f"are disjoint from {warmup_user_count} warmup user IDs"
     )
+    print(f"Sending up to {args.concurrency} requests at once")
     if not args.skip_cpu_hit_runs and args.settle_seconds <= 0:
         print(
             "Warning: without --settle_seconds, part of run 3 may be served from the GPU cache"
         )
     for warmup_index in range(1, WARMUP_COUNT + 1):
-        _, request_sequence, _ = _run_input_cases(
-            client,
+        # One copy per connection, to warm up every model instance. Copies use
+        # distinct, unmeasured users: requests for the same user take turns.
+        _, request_sequence = _run_concurrently(
+            args.url,
             httpclient,
             model_name,
-            [warmup_case],
+            [
+                _offset_input_case_user_ids(
+                    [warmup_case], (CACHE_MEASUREMENT_SET_COUNT + copy) * user_id_stride
+                )[0]
+                if copy
+                else warmup_case
+                for copy in range(args.concurrency)
+            ],
             outputs,
+            concurrency=args.concurrency,
             phase="warmup",
             run_index=warmup_index,
             cache_set_index=0,
-            user_id_offset=0,
+            user_id_offset=None,  # each copy has its own offset
             request_sequence=request_sequence,
             profile_records=profile_records,
         )
@@ -678,12 +755,13 @@ def main() -> int:
             time.sleep(args.settle_seconds)
         phase_start_ns = time.perf_counter_ns()
         first_record = len(profile_records)
-        result, request_sequence, _ = _run_input_cases(
-            client,
+        result, request_sequence = _run_concurrently(
+            args.url,
             httpclient,
             model_name,
             cache_set_input_cases,
             outputs,
+            concurrency=args.concurrency,
             references=references,
             logits_check=logits_check,
             phase=phase,
@@ -759,6 +837,7 @@ def main() -> int:
         return 1
 
     if args.profile_jsonl is not None:
+        profile_records.sort(key=lambda record: record["request_sequence"])
         _write_profile_records(args.profile_jsonl, profile_records)
         print(
             f"Wrote {len(profile_records)} per-Triton-call client timings to "

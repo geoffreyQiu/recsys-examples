@@ -47,7 +47,10 @@ output [
 
 instance_group [
   {
-    count: 1
+    # Two instances share the process-wide KV-cache runtime. They run in
+    # parallel with pytorch_backend a979df0 or later, which gives each its
+    # own AOTI model loader; older backends run them one at a time.
+    count: 2
     kind: KIND_GPU
     # The KV-cache runtime is configured for logical CUDA device 0.
     gpus: [ 0 ]
