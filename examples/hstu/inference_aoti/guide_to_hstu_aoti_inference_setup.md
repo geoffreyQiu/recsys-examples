@@ -151,7 +151,13 @@ all fixed to NVE 26.05.
 
 If your environment requires the modified backend described in the local guidebook, build it first.
 
-In the nvidia pytorch container:
+Commit a979df0 or later gives each model instance its own AOTI model loader, so
+the two instances of the KV-cache model run in parallel. Earlier commits, and
+the release branches up to r26.11, share one loader and run them one at a time.
+
+Build it in the container whose PyTorch Triton will load: the development
+image from `docker/Dockerfile`, whose PyTorch `docker/Dockerfile.tritonserver`
+copies, or `nvcr.io/nvidia/pytorch:26.07-py3`:
 
 ```bash
 ## pytorch backend with model init hook support ##
@@ -159,7 +165,7 @@ python3 -m pip install --upgrade "cmake>=3.31.8"
 cp /usr/local/lib/libjpeg.so.62 /usr/local/lib/python3.12/dist-packages/torch/lib/libjpeg.so.62
 
 git clone git@github.com:triton-inference-server/pytorch_backend.git
-cd pytorch_backend && git checkout ceeecb7
+cd pytorch_backend && git checkout a979df0
 mkdir -p build && cd build
 cmake \
   -DCMAKE_BUILD_TYPE=Release \
@@ -167,9 +173,9 @@ cmake \
   -DTRITON_PYTORCH_INCLUDE_PATHS="/usr/local/lib/python3.12/dist-packages/torch/include;/usr/local/lib/python3.12/dist-packages/torch/include/torch/csrc/api/include;/opt/pytorch/vision/torchvision/csrc" \
   -DTRITON_PYTORCH_LIB_PATHS="/usr/local/lib/python3.12/dist-packages/torch/lib" \
   -DTRITON_PYTORCH_ENABLE_TORCHVISION=OFF \
-  -DTRITON_BACKEND_REPO_TAG=r26.06 \
-  -DTRITON_CORE_REPO_TAG=r26.06 \
-  -DTRITON_COMMON_REPO_TAG=r26.06 \
+  -DTRITON_BACKEND_REPO_TAG=r26.07 \
+  -DTRITON_CORE_REPO_TAG=r26.07 \
+  -DTRITON_COMMON_REPO_TAG=r26.07 \
   ..
 cmake --build . -j"$(nproc)" --target install
 
@@ -192,6 +198,9 @@ ${HSTU_DIR}/inference_aoti/nve_init_hook/build/libnve_init_hook.so
 #### Step 5.2: Setup the Triton Server Container
 
 Copy the previously built `libtriton_pytorch.so` into the container, or mount the PyTorch backend install directory into the container.
+With the image built from `docker/Dockerfile.tritonserver`, instead replace
+`/opt/tritonserver/backends/pytorch/libtriton_pytorch.so` in that container
+with the built one.
 
 On the host:
 
@@ -204,7 +213,7 @@ docker run --rm -it \
   -p 8000:8000 -p 8001:8001 -p 8002:8002 \
   --tmpfs /tmp:exec \
   --name triton_hstu \
-  nvcr.io/nvidia/tritonserver:26.06-py3
+  nvcr.io/nvidia/tritonserver:26.07-py3
 ```
 
 Inside the triton server runtime container:
@@ -351,9 +360,10 @@ of the GPU cache, so their histories come back from the FlexKV CPU tier.
   earlier publications to the CPU tier finish. Run 3 relies on it: users with
   a publication in flight stay in the GPU cache.
 
-The client keeps up to `--concurrency` requests in flight (default 1), one per
-connection. When `--batch_size` equals the dumped batch size, it also checks
-the measured responses against the exported logits (`max_abs_diff <= 0.0625`).
+The model config runs two instances, and the client keeps up to `--concurrency`
+requests in flight (default 2), one per connection. When `--batch_size` equals
+the dumped batch size, it also checks the measured responses against the
+exported logits (`max_abs_diff <= 0.0625`).
 
 This request path validates that:
 
@@ -363,3 +373,4 @@ This request path validates that:
 4. the KV-cache runtime service is reachable
 5. the model input/output contract matches the dumped replay data
 6. histories restored from the FlexKV CPU tier (run 3) give the exported logits
+7. two model instances share the KV-cache runtime

@@ -35,8 +35,10 @@ The exported graph calls the operators in this order:
   a request that fails earlier is rolled back. `request_finish` returns the
   logits, which keeps both operators in the exported graph.
 - Model instances on different threads share the runtime and run
-  concurrently; requests for the same user run one after another. The C++
-  replay runs two instances with `KVCACHE_CPP_INSTANCES=2`.
+  concurrently; requests for the same user run one after another. The Triton
+  config runs two instances, in parallel with pytorch_backend a979df0 or later
+  (see the [setup guide](./guide_to_hstu_aoti_inference_setup.md#step-51-build-the-modified-triton-pytorch-backend));
+  the C++ replay runs two with `KVCACHE_CPP_INSTANCES=2`.
 
 Failure handling, YAML keys, tests and benchmark are described in the
 [corelib README](../../../corelib/recsys_kvcache_manager/README.md#native-kv-cache-runtime).
@@ -314,6 +316,10 @@ DOCKER_BUILDKIT=1 docker build --progress=plain \
 ```
 
 ### 5. Replay the exported model through Triton Server
+
+The image's PyTorch backend (Triton 26.07) runs the two model instances one at
+a time. To run them in parallel, use a backend built at a979df0 (setup guide
+Step 5.1).
 
 ```bash
 docker run \

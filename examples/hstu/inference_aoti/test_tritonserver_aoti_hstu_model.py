@@ -568,8 +568,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--concurrency",
         type=int,
-        default=1,
-        help="Requests in flight at once, one per connection.",
+        default=2,
+        help=(
+            "Requests in flight at once, one per connection; the model config "
+            "runs two instances."
+        ),
     )
     parser.add_argument(
         "--skip_cpu_hit_runs",

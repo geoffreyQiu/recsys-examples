@@ -48,7 +48,9 @@ native C++ replay executable on the KuaiRand-1K evaluation data.
 ### 2. Triton Server backend comparison
 
 The PyTorch AOTI results use the Triton
-[AOTI model config](../triton_aoti/hstu_gr_ranking_kvcache/config.pbtxt).
+[AOTI model config](../triton_aoti/hstu_gr_ranking_kvcache/config.pbtxt) with
+one model instance (`count: 1`) and one request in flight (`--concurrency 1`);
+the checked-in config and client default to two.
 
 - Hardware: **NVIDIA RTX PRO 6000 Blackwell Workstation Edition**
 
