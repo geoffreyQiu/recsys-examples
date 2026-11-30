@@ -1,0 +1,92 @@
+diff --git a/src/pt2/model_state.cc b/src/pt2/model_state.cc
+index cb04101..f58e242 100644
+--- a/src/pt2/model_state.cc
++++ b/src/pt2/model_state.cc
+@@ -28,6 +28,8 @@
+ 
+ #include <dlfcn.h>
+ 
++#include <algorithm>
++
+ #include <mutex>
+ 
+ #include "../libtorch.hh"
+@@ -288,6 +290,55 @@ ModelState::IsInputOptional(const std::string& input_name) const
+   return TritonBackendModel::IsInputOptional(input_name);
+ }
+ 
++// Number of this model's instances that the instance groups place on
++// `device`. With weight sharing they all use one loader, which then gets one
++// AOTI model per instance (num_runners): the models share the constants, and
++// a run waits only when every model is busy, so the instances' runs overlap.
++static size_t
++InstancesOnDevice(
++    triton::common::TritonJson::Value& config, const torch::Device& device)
++{
++  auto ok = [](TRITONSERVER_Error* err) {
++    if (err == nullptr) {
++      return true;
++    }
++    TRITONSERVER_ErrorDelete(err);
++    return false;
++  };
++  triton::common::TritonJson::Value groups;
++  if (!config.Find("instance_group", &groups)) {
++    return 1;
++  }
++  size_t total = 0;
++  for (size_t i = 0; i < groups.ArraySize(); ++i) {
++    triton::common::TritonJson::Value group;
++    std::string kind;
++    if (!ok(groups.IndexAsObject(i, &group)) ||
++        !ok(group.MemberAsString("kind", &kind)) ||
++        kind != (device.is_cuda() ? "KIND_GPU" : "KIND_CPU")) {
++      continue;
++    }
++    int64_t count = 1;
++    ok(group.MemberAsInt("count", &count));
++    bool on_device = true;
++    triton::common::TritonJson::Value gpus;
++    if (device.is_cuda() && group.Find("gpus", &gpus) &&
++        gpus.ArraySize() > 0) {
++      on_device = false;
++      for (size_t j = 0; j < gpus.ArraySize(); ++j) {
++        int64_t gpu = -1;
++        if (ok(gpus.IndexAsInt(j, &gpu)) && gpu == device.index()) {
++          on_device = true;
++        }
++      }
++    }
++    if (on_device && count > 0) {
++      total += static_cast<size_t>(count);
++    }
++  }
++  return std::max<size_t>(1, total);
++}
++
+ void
+ ModelState::LoadModel(
+     const std::string& model_file_name, const torch::Device& device,
+@@ -384,13 +435,19 @@ ModelState::LoadModel(
+   {
+     std::lock_guard loader_ctor_lock{aoti_package_loader_ctor_mutex};
+     if (device.is_cuda()) {
+-      DEBUG_TRACE_INFO(
+-          "Creating model loader for GPU device " << device.str() << ".");
++      // A shared loader serves every instance on this device: give it one
++      // AOTI model each, or their runs would take turns on a single model.
++      const size_t runners =
++          weight_sharing_enabled_ ? InstancesOnDevice(ModelConfig(), device) : 1;
++      TRITON_LOG_INFO(
++          "Creating model loader for GPU device "
++          << device.str() << " with " << runners << " runner(s) for model \""
++          << Name() << "\".");
+       model_loader->reset(new TorchModelLoader{
+           /*model_package_path=*/local_file_path,
+           /*model_name=*/local_name,
+           /*run_single_threaded=*/false,
+-          /*num_runners=*/1,
++          /*num_runners=*/runners,
+           /*device_index=*/device.index()});
+     } else {
+       DEBUG_TRACE_INFO(
