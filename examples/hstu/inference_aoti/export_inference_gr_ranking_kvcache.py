@@ -575,14 +575,12 @@ def export_inference_gr_ranking(
                     self._actual_batch_size = config_max_batch_size
 
                 def _rebuild_batch(self, values, lengths, num_candidates):
-                    offsets = torch.ops.fbgemm.asynchronous_complete_cumsum(
-                        lengths.long()
-                    )
+                    # No offsets: the host-lengths path never reads them, and the
+                    # KJT computes them on demand otherwise.
                     features = KeyedJaggedTensor(
                         keys=self._keys,
                         values=values,
                         lengths=lengths,
-                        offsets=offsets,
                     )
                     return HSTUBatch(
                         features=features,
@@ -604,15 +602,34 @@ def export_inference_gr_ranking(
                     user_ids,
                     total_history_lengths,
                 ):
+                    # The host needs the small inputs (the runtime's user ids and
+                    # history lengths, and every size derived from the lengths).
+                    # Read them back once, through a kernel writing to mapped
+                    # pinned memory: unlike a copy-engine copy, it does not wait
+                    # behind the KV publication copies of other processes.
+                    (
+                        lengths_host,
+                        num_candidates_host,
+                        user_ids_host,
+                        total_history_lengths_host,
+                    ) = torch.ops.hstu_cuda_ops.to_host_mapped(
+                        [lengths, num_candidates, user_ids, total_history_lengths]
+                    )
                     rebuilt = self._rebuild_batch(values, lengths, num_candidates)
                     logits, auxiliary_output = _split_model_outputs(
-                        self.inner(rebuilt, user_ids.cpu(), total_history_lengths.cpu())
+                        self.inner(
+                            rebuilt,
+                            user_ids_host,
+                            total_history_lengths_host,
+                            lengths_host=lengths_host,
+                            num_candidates_host=num_candidates_host,
+                        )
                     )
                     if auxiliary_output is not None:
                         raise RuntimeError(
                             "Expected the KV-cache model to return logits only"
                         )
-                    return logits.float().cpu()
+                    return torch.ops.hstu_cuda_ops.to_host_mapped([logits.float()])[0]
 
             export_model = _PlainInputWrapper(model, batch)
             example_values = batch.features.values()

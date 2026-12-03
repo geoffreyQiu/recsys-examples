@@ -265,7 +265,11 @@ class ExportableEmbedding(torch.nn.Module):
         )
         print(f"[INFO] Loaded embedding tables from {checkpoint_dir}")
 
-    def get_embedding_dict(self, features, lengths, use_dynamic=False):
+    def get_embedding_dict(self, features, lengths, use_dynamic=False, host_split=None):
+        """host_split: optional (device offsets, host split sizes) from
+        permute_and_split_host: the collection's offsets followed by each
+        feature's offsets, and each feature's total length. With it nothing is
+        computed from the device lengths and nothing is copied to the host."""
         feature_to_index = (
             self._dynamic_feature_to_index
             if use_dynamic
@@ -278,20 +282,27 @@ class ExportableEmbedding(torch.nn.Module):
             else self._static_embedding_collection
         )
 
-        reduce_lengths = torch.ops.hstu_cuda_ops.lengths_reduce_dim1(
-            lengths, num_features
-        )
-        offsets = torch.zeros(
-            (reduce_lengths.shape[0] + 1,),
-            dtype=reduce_lengths.dtype,
-            device=reduce_lengths.device,
-        )
-        offsets[1:] = torch.cumsum(reduce_lengths, dim=0)
+        split_offsets = None
+        if host_split is not None:
+            device_offsets, split_sizes = host_split
+            offsets = device_offsets[: num_features + 1]
+            split_offsets = device_offsets[num_features + 1 :].view(num_features, -1)
+        else:
+            reduce_lengths = torch.ops.hstu_cuda_ops.lengths_reduce_dim1(
+                lengths, num_features
+            )
+            offsets = torch.zeros(
+                (reduce_lengths.shape[0] + 1,),
+                dtype=reduce_lengths.dtype,
+                device=reduce_lengths.device,
+            )
+            offsets[1:] = torch.cumsum(reduce_lengths, dim=0)
+            split_sizes = reduce_lengths
 
         total_embeddings = embedding_collection(features, offsets)
         torch._check(total_embeddings.size(1) == embedding_collection.emb_dim_)
         split_embeddings = torch.ops.hstu_cuda_ops.split_by_lengths(
-            total_embeddings, reduce_lengths, num_features
+            total_embeddings, split_sizes, num_features
         )
         split_lengths = lengths.view(num_features, -1)
         embeddings = dict()
@@ -299,16 +310,24 @@ class ExportableEmbedding(torch.nn.Module):
             embeddings[k] = JaggedTensor(
                 values=split_embeddings[feature_to_index[k]],
                 lengths=split_lengths[feature_to_index[k]],
+                offsets=None
+                if split_offsets is None
+                else split_offsets[feature_to_index[k]],
             )
         return embeddings
 
     # @output_nvtx_hook(nvtx_tag="InferenceEmbedding", hook_tensor_attr_name="_values")
-    def forward(self, kjt: KeyedJaggedTensor) -> Dict[str, JaggedTensor]:
+    def forward(
+        self, kjt: KeyedJaggedTensor, lengths_host: Optional[torch.Tensor] = None
+    ) -> Dict[str, JaggedTensor]:
         """
         Forward pass of the sharded embedding module.
 
         Args:
             kjt (`KeyedJaggedTensor <https://pytorch.org/torchrec/concepts.html#keyedjaggedtensor>`): The input tokens.
+            lengths_host (torch.Tensor, optional): A host copy of ``kjt.lengths()``.
+                With it, every split size is computed on the host and the lookup
+                copies nothing from the device.
 
         Returns:
             `Dict[str, JaggedTensor <https://pytorch.org/torchrec/concepts.html#jaggedtensor>]`: The output embeddings.
@@ -341,32 +360,63 @@ class ExportableEmbedding(torch.nn.Module):
         """
         num_static_fea = len(self._static_embedding_collection.feature_names_)
         num_dynamic_fea = len(self._dynamic_embedding_collection.feature_names_)
-        jagged_offsets = torch.zeros(
-            (kjt.lengths().shape[0] + 1,),
-            dtype=kjt.lengths().dtype,
-            device=kjt.lengths().device,
-        )
-        jagged_offsets[1:] = torch.cumsum(kjt.lengths(), dim=0)
-        (
-            static_features,
-            dynamic_features,
-            static_features_lengths,
-            dynamic_features_lengths,
-        ) = torch.ops.hstu_cuda_ops.permute_and_split(
-            kjt.values(),
-            kjt.lengths(),
-            jagged_offsets,
-            num_static_fea,
-            num_dynamic_fea,
-            self._features_order,
-        )
+        static_split = None
+        dynamic_split = None
+        if lengths_host is not None:
+            (
+                static_features,
+                dynamic_features,
+                static_features_lengths,
+                dynamic_features_lengths,
+                _,
+                _,
+                static_offsets,
+                dynamic_offsets,
+                static_split_sizes,
+                dynamic_split_sizes,
+            ) = torch.ops.hstu_cuda_ops.permute_and_split_host(
+                kjt.values(),
+                kjt.lengths(),
+                lengths_host,
+                num_static_fea,
+                num_dynamic_fea,
+                self._features_order,
+            )
+            static_split = (static_offsets, static_split_sizes)
+            dynamic_split = (dynamic_offsets, dynamic_split_sizes)
+        else:
+            jagged_offsets = torch.zeros(
+                (kjt.lengths().shape[0] + 1,),
+                dtype=kjt.lengths().dtype,
+                device=kjt.lengths().device,
+            )
+            jagged_offsets[1:] = torch.cumsum(kjt.lengths(), dim=0)
+            (
+                static_features,
+                dynamic_features,
+                static_features_lengths,
+                dynamic_features_lengths,
+            ) = torch.ops.hstu_cuda_ops.permute_and_split(
+                kjt.values(),
+                kjt.lengths(),
+                jagged_offsets,
+                num_static_fea,
+                num_dynamic_fea,
+                self._features_order,
+            )
 
         # Step.4 perform embedding lookup for each collection and split the output embeddings
         static_embs = self.get_embedding_dict(
-            static_features, static_features_lengths, use_dynamic=False
+            static_features,
+            static_features_lengths,
+            use_dynamic=False,
+            host_split=static_split,
         )
         dynamic_embs = self.get_embedding_dict(
-            dynamic_features, dynamic_features_lengths, use_dynamic=True
+            dynamic_features,
+            dynamic_features_lengths,
+            use_dynamic=True,
+            host_split=dynamic_split,
         )
         return {**static_embs, **dynamic_embs}
 

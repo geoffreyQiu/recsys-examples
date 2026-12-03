@@ -17,6 +17,11 @@ import torch
 
 
 def length_to_complete_offsets(length_tensor: torch.Tensor):
+    if length_tensor.ndim == 1 and torch.compiler.is_exporting():
+        # AOTInductor can lower the 1-D cumsum directly.
+        return torch.nn.functional.pad(
+            torch.cumsum(length_tensor, 0, dtype=length_tensor.dtype), (1, 0)
+        )
     offsets = torch.ops.fbgemm.asynchronous_complete_cumsum(length_tensor)
     return offsets
 

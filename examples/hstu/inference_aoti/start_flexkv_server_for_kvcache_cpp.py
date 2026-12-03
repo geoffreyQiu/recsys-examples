@@ -51,6 +51,8 @@ class KVCacheConfig:
     host_kvstorage_fail_policy: str = "fail_open"
     cpu_cache_gb: Optional[int] = None
     ssd_cache_gb: int = 0
+    # CPUs for the FlexKV server and its workers, e.g. "8-11,20-23"; None: all.
+    flexkv_cpu_affinity: Optional[str] = None
     extra_configs: Dict[str, Any] = field(default_factory=dict)
 
 
@@ -114,6 +116,11 @@ def _make_kvcache_config_from_yaml(
         onload_timeout_ms=config_float(config, "onload_timeout_ms", 0.0),
         offload_timeout_ms=config_float(config, "offload_timeout_ms", 100.0),
         offload_mode=str(config.get("offload_mode", "lazy")),
+        flexkv_cpu_affinity=(
+            str(config["flexkv_cpu_affinity"])
+            if config.get("flexkv_cpu_affinity") not in (None, "")
+            else None
+        ),
         host_kvstorage_fail_policy=str(
             config.get("host_kvstorage_fail_policy", "fail_open")
         ),
@@ -125,7 +132,28 @@ def _make_kvcache_config_from_yaml(
     ), str(resolved_config_file)
 
 
+def _parse_cpu_list(spec: str) -> set[int]:
+    """CPU list in taskset syntax ("8-11,20-23") as a set of CPU ids."""
+    cpus: set[int] = set()
+    for part in spec.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        first, _, last = part.partition("-")
+        cpus.update(range(int(first), int(last or first) + 1))
+    if not cpus:
+        raise ValueError(f"flexkv_cpu_affinity '{spec}' names no CPU")
+    return cpus
+
+
 def _start_flexkv_server(kvcache_config: KVCacheConfig):
+    if kvcache_config.flexkv_cpu_affinity:
+        # The server and its transfer workers inherit this affinity. Keeping
+        # their host threads (scheduling, copy staging) off the cores of the
+        # serving process stops them from delaying the model's host work.
+        cpus = _parse_cpu_list(kvcache_config.flexkv_cpu_affinity)
+        os.sched_setaffinity(0, cpus)
+        print(f"[INFO] FlexKV server CPU affinity: {sorted(cpus)}", flush=True)
     cpu_cache_gb = kvcache_config.cpu_cache_gb or max(
         1,
         math.ceil(

@@ -17,6 +17,7 @@ TORCH_LIBRARY_FRAGMENT(kvcache_manager_ops, m) {
     m.def("lookup(Tensor user_ids, Tensor seqlens, Tensor ordering_tensor) -> Tensor[]");
     m.def("allocate(Tensor user_ids, Tensor seqlens, Tensor merged_cached_lengths, Tensor host_cached_lengths) -> Tensor[]");
     m.def("onboard_launch(Tensor user_ids, Tensor seqlens, Tensor[] lookup_results, Tensor kv_page_indices, Tensor kv_page_indptr) -> (Tensor, Tensor, Tensor)");
+    m.def("onboard_launch_handles(Tensor user_ids, Tensor seqlens, Tensor[] lookup_results, Tensor kv_page_indices, Tensor kv_page_indptr) -> Tensor");
     m.def("onboard_wait(Tensor task_ids, Tensor? ordering_tensor=None) -> Tensor[]");
     // Diagnostics: [publications sent, completed, failed, dropped, pending,
     // quarantined onboard transfers, rollbacks, completion rows dropped,
@@ -137,12 +138,13 @@ allocate_impl(at::Tensor user_ids, at::Tensor seqlens, at::Tensor merged_cached_
     return result;
 }
 
-std::tuple<at::Tensor, at::Tensor, at::Tensor> onboard_launch_impl(
+static at::Tensor launch_onboard(
     at::Tensor user_ids,
     at::Tensor seqlens,
-    std::vector<at::Tensor> lookup_results,
+    const std::vector<at::Tensor>& lookup_results,
     at::Tensor kv_page_indices,
-    at::Tensor kv_page_indptr
+    at::Tensor kv_page_indptr,
+    std::vector<at::Tensor>* slot_mappings
 ) {
     log_op("onboard_launch", "enter");
     log_tensor("user_ids", user_ids);
@@ -156,12 +158,23 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor> onboard_launch_impl(
     TORCH_CHECK(!task_ids.is_cuda(), "kvcache_manager_ops::onboard_launch expects CPU task_ids tensor.");
 
     auto runtime = KVCacheRuntimeContext::instance().manager();
-    std::vector<at::Tensor> slot_mappings = runtime->onboard_kvcache_launch(
-        user_ids, seqlens, 
+    return runtime->onboard_kvcache_launch(
+        user_ids, seqlens,
         lookup_results[1], lookup_results[5], lookup_results[2], lookup_results[3],
         task_ids,
-        kv_page_indices, kv_page_indptr);
-    
+        kv_page_indices, kv_page_indptr, slot_mappings);
+}
+
+std::tuple<at::Tensor, at::Tensor, at::Tensor> onboard_launch_impl(
+    at::Tensor user_ids,
+    at::Tensor seqlens,
+    std::vector<at::Tensor> lookup_results,
+    at::Tensor kv_page_indices,
+    at::Tensor kv_page_indptr
+) {
+    std::vector<at::Tensor> slot_mappings;
+    auto task_ids = launch_onboard(user_ids, seqlens, lookup_results, kv_page_indices,
+                                   kv_page_indptr, &slot_mappings);
     auto concat_slot_mappings = at::cat(slot_mappings, 0);
     std::vector<int64_t> slot_mapping_offsets;
     slot_mapping_offsets.push_back(0);
@@ -178,6 +191,16 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor> onboard_launch_impl(
         at::tensor(slot_mapping_offsets, at::dtype(torch::kInt64)),
         task_ids
     );
+}
+
+at::Tensor onboard_launch_handles_impl(
+    at::Tensor user_ids,
+    at::Tensor seqlens,
+    std::vector<at::Tensor> lookup_results,
+    at::Tensor kv_page_indices,
+    at::Tensor kv_page_indptr
+) {
+    return launch_onboard(user_ids, seqlens, lookup_results, kv_page_indices, kv_page_indptr, nullptr);
 }
 
 std::vector<at::Tensor> onboard_wait_impl(
@@ -309,6 +332,7 @@ TORCH_LIBRARY_IMPL(kvcache_manager_ops, CUDA, m) {
     m.impl("lookup", &kvcache_manager::lookup_impl);
     m.impl("allocate", &kvcache_manager::allocate_impl);
     m.impl("onboard_launch", &kvcache_manager::onboard_launch_impl);
+    m.impl("onboard_launch_handles", &kvcache_manager::onboard_launch_handles_impl);
     m.impl("onboard_wait", &kvcache_manager::onboard_wait_impl);
     m.impl("runtime_stats", &kvcache_manager::runtime_stats_impl);
     m.impl("offload_launch", &kvcache_manager::offload_launch_impl);
@@ -326,6 +350,7 @@ TORCH_LIBRARY_IMPL(kvcache_manager_ops, CPU, m) {
     m.impl("lookup", &kvcache_manager::lookup_impl);
     m.impl("allocate", &kvcache_manager::allocate_impl);
     m.impl("onboard_launch", &kvcache_manager::onboard_launch_impl);
+    m.impl("onboard_launch_handles", &kvcache_manager::onboard_launch_handles_impl);
     m.impl("onboard_wait", &kvcache_manager::onboard_wait_impl);
     m.impl("runtime_stats", &kvcache_manager::runtime_stats_impl);
     m.impl("offload_launch", &kvcache_manager::offload_launch_impl);

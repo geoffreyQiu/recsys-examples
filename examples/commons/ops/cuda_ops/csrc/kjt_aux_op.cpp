@@ -1,8 +1,11 @@
 #include <ATen/ATen.h>
+#include <algorithm>
 #include <nvtx3/nvtx3.hpp>
 #include <torch/library.h>
 #include <tuple>
 #include <vector>
+
+#include "segment_copy.h"
 
 namespace {
 
@@ -13,12 +16,20 @@ std::vector<at::Tensor> split_by_lengths_impl(
   // Compute split sizes on CPU so we can robustly support:
   // - values on CPU with lengths on CPU/CUDA
   // - values on CUDA with lengths on CPU/CUDA
+  // (CUDA lengths are copied to the host; CPU lengths are read in place.)
   const int64_t batch = lengths_1d.numel() / num_splits;
-  at::Tensor lengths_i64_cpu = lengths_1d.to(at::kCPU, at::kLong).reshape({num_splits, batch});
-  at::Tensor per_split_sizes_cpu = lengths_i64_cpu.sum(/*dim=*/1); // [num_splits] on CPU
+  const at::Tensor lengths_cpu = lengths_1d.to(at::kCPU, at::kLong).contiguous();
+  const int64_t* len = lengths_cpu.data_ptr<int64_t>();
+  std::vector<int64_t> sizes(static_cast<size_t>(num_splits), 0);
+  int64_t total_split_sizes = 0;
+  for (int64_t i = 0; i < num_splits; ++i) {
+    int64_t size = 0;
+    for (int64_t b = 0; b < batch; ++b) size += len[i * batch + b];
+    sizes[i] = size;
+    total_split_sizes += size;
+  }
 
-    const int64_t total_values = values.size(0);
-  const int64_t total_split_sizes = per_split_sizes_cpu.sum().item<int64_t>();
+  const int64_t total_values = values.size(0);
   TORCH_CHECK(
       total_split_sizes == total_values,
       "sum(lengths_1d)=", total_split_sizes, " must equal values.size(0)=", total_values);
@@ -28,9 +39,8 @@ std::vector<at::Tensor> split_by_lengths_impl(
 
   int64_t start = 0;
   for (int64_t i = 0; i < num_splits; ++i) {
-    const int64_t len = per_split_sizes_cpu[i].item<int64_t>();
-    out.push_back(values.narrow(/*dim=*/0, /*start=*/start, /*length=*/len));
-    start += len;
+    out.push_back(values.narrow(/*dim=*/0, /*start=*/start, /*length=*/sizes[i]));
+    start += sizes[i];
   }
 
   return out;
@@ -506,6 +516,278 @@ strip_cached_tokens_cuda(const at::Tensor &values, const at::Tensor &lengths,
                                      /*expect_cuda=*/true);
 }
 
+// ---------------------------------------------------------------------------
+// Variants that take host copies of the lengths. They compute every size and
+// offset on the host, so they never copy from the device; the device tensors
+// they return are built with narrow/cat and non-blocking host-to-device copies.
+// ---------------------------------------------------------------------------
+
+at::Tensor host_long_1d(const at::Tensor &tensor, const char *name) {
+  TORCH_CHECK(tensor.device().is_cpu(), name, " must be a CPU tensor, got ",
+              tensor.device());
+  TORCH_CHECK(tensor.dim() == 1, name, " must be 1D, got dim=", tensor.dim());
+  return tensor.to(at::kLong).contiguous();
+}
+
+// A host int64 vector as a pinned CPU tensor plus its device copy (one
+// non-blocking host-to-device copy) on `device`, cast to `dtype`.
+std::pair<at::Tensor, at::Tensor> host_and_device(const std::vector<int64_t> &host,
+                                                  const at::Device &device,
+                                                  at::ScalarType dtype) {
+  auto pinned = at::empty({static_cast<int64_t>(host.size())},
+                          at::TensorOptions().dtype(at::kLong).pinned_memory(
+                              device.is_cuda()));
+  std::copy(host.begin(), host.end(), pinned.data_ptr<int64_t>());
+  auto on_device = pinned.to(device, dtype, /*non_blocking=*/true, /*copy=*/true);
+  return {pinned, on_device};
+}
+
+// strip_cached_tokens with host copies of the lengths and cached counts.
+// Returns (values, lengths, lengths_host): the stripped values and lengths on
+// the device of `values`, and the stripped lengths on the host (int64).
+std::tuple<at::Tensor, at::Tensor, at::Tensor>
+strip_cached_tokens_host(const at::Tensor &values, const at::Tensor &lengths,
+                         const at::Tensor &lengths_host,
+                         const at::Tensor &num_cached_host,
+                         const std::vector<int64_t> &feature_order) {
+  nvtx3::scoped_range profile_range{"hstu.aoti.kvcache.strip"};
+  nvtx3::scoped_range implementation_range{"hstu.aoti.kvcache.strip.host"};
+  const int64_t num_features = static_cast<int64_t>(feature_order.size());
+  TORCH_CHECK(values.dim() == 1, "values must be 1D, got dim=", values.dim());
+  TORCH_CHECK(lengths.dim() == 1, "lengths must be 1D, got dim=", lengths.dim());
+  TORCH_CHECK(lengths.device() == values.device(),
+              "lengths must be on the same device as values");
+  TORCH_CHECK(num_features >= 2,
+              "feature_order must have at least item and action features");
+  const auto lengths_h = host_long_1d(lengths_host, "lengths_host");
+  const auto cached_h = host_long_1d(num_cached_host, "num_cached_host");
+  const int64_t batch_size = cached_h.numel();
+  TORCH_CHECK(batch_size > 0, "batch_size must be > 0");
+  TORCH_CHECK(lengths_h.numel() == batch_size * num_features &&
+                  lengths.numel() == lengths_h.numel(),
+              "lengths must have shape [batch_size * feature_order.size()]");
+  for (const auto feature_idx : feature_order) {
+    TORCH_CHECK(feature_idx >= 0 && feature_idx < num_features,
+                "feature_order contains invalid index: ", feature_idx);
+  }
+  const int64_t *len = lengths_h.data_ptr<int64_t>();
+  const int64_t *cached = cached_h.data_ptr<int64_t>();
+  const int64_t rows = lengths_h.numel();
+
+  bool any_cached = false;
+  for (int64_t b = 0; b < batch_size; ++b) {
+    TORCH_CHECK(cached[b] >= 0, "num_cached must be non-negative");
+    any_cached = any_cached || cached[b] > 0;
+  }
+  if (!any_cached) {
+    // A miss everywhere: nothing to strip. The outputs are fresh tensors (the
+    // schema declares no aliasing); on CUDA both copies take one launch.
+    if (!values.is_cuda() || !lengths.is_contiguous() || !values.is_contiguous()) {
+      return std::make_tuple(values.clone(), lengths.clone(), lengths_h.clone());
+    }
+    auto new_values = at::empty_like(values, at::MemoryFormat::Contiguous);
+    auto new_lengths = at::empty_like(lengths, at::MemoryFormat::Contiguous);
+    hstu_segment_copy::copy_segments(
+        {{values, new_values, {{0, 0, values.numel()}}},
+         {lengths, new_lengths, {{0, 0, lengths.numel()}}}});
+    return std::make_tuple(new_values, new_lengths, lengths_h.clone());
+  }
+
+  // Cached tokens consume the contextual features in feature_order, then
+  // alternate item/action tokens (same rule as strip_cached_tokens).
+  std::vector<int64_t> strip(rows, 0);
+  for (int64_t b = 0; b < batch_size; ++b) {
+    int64_t remaining = cached[b];
+    for (int64_t k = 0; k < num_features - 2; ++k) {
+      const int64_t row = feature_order[k] * batch_size + b;
+      strip[row] = std::min(remaining, len[row]);
+      remaining -= strip[row];
+    }
+    const int64_t item_row = feature_order[num_features - 2] * batch_size + b;
+    const int64_t action_row = feature_order[num_features - 1] * batch_size + b;
+    strip[item_row] = std::min((remaining + 1) / 2, len[item_row]);
+    strip[action_row] = std::min(remaining / 2, len[action_row]);
+  }
+
+  std::vector<int64_t> new_lengths(rows);
+  std::vector<hstu_segment_copy::Segment> kept;
+  kept.reserve(static_cast<size_t>(rows));
+  int64_t offset = 0;
+  int64_t total = 0;
+  for (int64_t row = 0; row < rows; ++row) {
+    new_lengths[row] = len[row] - strip[row];
+    if (new_lengths[row] > 0) kept.push_back({offset + strip[row], total, new_lengths[row]});
+    total += new_lengths[row];
+    offset += len[row];
+  }
+  TORCH_CHECK(offset == values.size(0), "sum(lengths_host)=", offset,
+              " must equal values.size(0)=", values.size(0));
+  at::Tensor new_values;
+  if (values.is_cuda() && values.is_contiguous()) {
+    new_values = at::empty({total}, values.options());
+    hstu_segment_copy::copy_segments({{values, new_values, kept}});
+  } else {
+    std::vector<at::Tensor> segments;
+    segments.reserve(kept.size());
+    for (const auto& s : kept) segments.push_back(values.narrow(0, s.src_offset, s.length));
+    new_values = segments.empty() ? values.new_empty({0}) : at::cat(segments, 0);
+  }
+  auto lengths_pair = host_and_device(new_lengths, values.device(), lengths.scalar_type());
+  return std::make_tuple(new_values, lengths_pair.second, lengths_pair.first);
+}
+
+// permute_and_split with host copies of the lengths. Returns
+// [static_features, dynamic_features, static_lengths, dynamic_lengths,
+//  static_lengths_host, dynamic_lengths_host, static_offsets, dynamic_offsets,
+//  static_split_sizes_host, dynamic_split_sizes_host].
+// Each *_offsets is a device tensor: the collection's offsets over its features
+// (num_features + 1), then each feature's offsets over the batch
+// (num_features x (batch + 1)); both collections come from one non-blocking
+// copy. *_split_sizes_host holds each feature's total length (host).
+std::vector<at::Tensor> permute_and_split_host(
+    const at::Tensor &jagged_features, const at::Tensor &jagged_lengths,
+    const at::Tensor &lengths_host, int64_t num_static_features,
+    int64_t num_dynamic_features, const std::vector<int64_t> &features_order) {
+  const int64_t num_features = num_static_features + num_dynamic_features;
+  TORCH_CHECK(jagged_features.dim() == 1, "jagged_features must be 1D, got dim=",
+              jagged_features.dim());
+  TORCH_CHECK(jagged_lengths.dim() == 1, "jagged_lengths must be 1D, got dim=",
+              jagged_lengths.dim());
+  TORCH_CHECK(num_static_features > 0, "num_static_features must be > 0");
+  TORCH_CHECK(num_dynamic_features > 0, "num_dynamic_features must be > 0");
+  TORCH_CHECK(num_features == static_cast<int64_t>(features_order.size()),
+              "features_order size must match total number of features");
+  const auto lengths_h = host_long_1d(lengths_host, "lengths_host");
+  TORCH_CHECK(lengths_h.numel() == jagged_lengths.numel(),
+              "lengths_host must match jagged_lengths");
+  TORCH_CHECK(jagged_lengths.numel() % num_features == 0, "jagged_lengths.numel()=",
+              jagged_lengths.numel(), " must be divisible by num_features=", num_features);
+  const int64_t batch = jagged_lengths.numel() / num_features;
+  const int64_t *len = lengths_h.data_ptr<int64_t>();
+  std::vector<int64_t> offsets(lengths_h.numel() + 1, 0);
+  for (int64_t i = 0; i < lengths_h.numel(); ++i) {
+    TORCH_CHECK(len[i] >= 0 && len[i] <= jagged_features.size(0) - offsets[i],
+                "feature lengths must describe valid ranges of jagged_features");
+    offsets[i + 1] = offsets[i] + len[i];
+  }
+  TORCH_CHECK(offsets.back() == jagged_features.size(0), "sum(lengths_host)=",
+              offsets.back(), " must equal jagged_features.size(0)=",
+              jagged_features.size(0));
+
+  for (const auto f : features_order)
+    TORCH_CHECK(f >= 0 && f < num_features, "features_order contains invalid index: ", f);
+  const bool on_cuda = jagged_lengths.is_cuda();
+
+  // Permuted features and lengths of both collections. On CUDA, each kind goes
+  // into one fresh tensor (the dynamic part starts 16-byte aligned) filled by
+  // one copy launch for both kinds; the outputs are disjoint views of it.
+  at::Tensor static_features, dynamic_features, static_lengths, dynamic_lengths;
+  int64_t static_tokens = 0, dynamic_tokens = 0;
+  for (int64_t i = 0; i < num_features; ++i) {
+    const int64_t f = features_order[i];
+    (i < num_static_features ? static_tokens : dynamic_tokens) +=
+        offsets[(f + 1) * batch] - offsets[f * batch];
+  }
+  if (on_cuda && jagged_features.is_cuda() && jagged_features.is_contiguous() &&
+      jagged_lengths.is_contiguous()) {
+    using hstu_segment_copy::align_elements;
+    const int64_t feature_split =
+        align_elements(static_tokens, static_cast<int64_t>(jagged_features.element_size()));
+    const int64_t length_split = align_elements(num_static_features * batch,
+                                                static_cast<int64_t>(jagged_lengths.element_size()));
+    auto features_out = at::empty({feature_split + dynamic_tokens}, jagged_features.options());
+    auto lengths_out = at::empty({length_split + num_dynamic_features * batch}, jagged_lengths.options());
+    std::vector<hstu_segment_copy::Segment> feature_segments, length_segments;
+    feature_segments.reserve(static_cast<size_t>(num_features));
+    length_segments.reserve(static_cast<size_t>(num_features));
+    int64_t feature_dst = 0, length_dst = 0;
+    for (int64_t i = 0; i < num_features; ++i) {
+      if (i == num_static_features) {
+        feature_dst = feature_split;
+        length_dst = length_split;
+      }
+      const int64_t f = features_order[i];
+      const int64_t start = offsets[f * batch];
+      const int64_t count = offsets[(f + 1) * batch] - start;
+      feature_segments.push_back({start, feature_dst, count});
+      length_segments.push_back({f * batch, length_dst, batch});
+      feature_dst += count;
+      length_dst += batch;
+    }
+    hstu_segment_copy::copy_segments({{jagged_features, features_out, feature_segments},
+                                      {jagged_lengths, lengths_out, length_segments}});
+    static_features = features_out.narrow(0, 0, static_tokens);
+    dynamic_features = features_out.narrow(0, feature_split, dynamic_tokens);
+    static_lengths = lengths_out.narrow(0, 0, num_static_features * batch);
+    dynamic_lengths = lengths_out.narrow(0, length_split, num_dynamic_features * batch);
+  } else {
+    auto split = [&](int64_t first, int64_t count) {
+      std::vector<at::Tensor> features, lengths_dev;
+      for (int64_t i = first; i < first + count; ++i) {
+        const int64_t f = features_order[i];
+        const int64_t start = offsets[f * batch];
+        features.push_back(jagged_features.narrow(0, start, offsets[(f + 1) * batch] - start));
+        lengths_dev.push_back(jagged_lengths.narrow(0, f * batch, batch));
+      }
+      return std::make_pair(at::cat(features, 0), at::cat(lengths_dev, 0));
+    };
+    std::tie(static_features, static_lengths) = split(0, num_static_features);
+    std::tie(dynamic_features, dynamic_lengths) = split(num_static_features, num_dynamic_features);
+  }
+  // Host lengths of both collections (separate tensors, filled from the host copy).
+  auto static_lengths_host = at::empty({num_static_features * batch}, lengths_h.options());
+  auto dynamic_lengths_host = at::empty({num_dynamic_features * batch}, lengths_h.options());
+  for (int64_t i = 0; i < num_features; ++i) {
+    const int64_t f = features_order[i];
+    int64_t* out = i < num_static_features
+                       ? static_lengths_host.data_ptr<int64_t>() + i * batch
+                       : dynamic_lengths_host.data_ptr<int64_t>() + (i - num_static_features) * batch;
+    std::copy(len + f * batch, len + (f + 1) * batch, out);
+  }
+
+  // Offsets and split sizes of both collections, from the host lengths. The
+  // dynamic collection's offsets start 16-byte aligned in the shared buffer.
+  const auto offsets_size = [&](int64_t features) { return features + 1 + features * (batch + 1); };
+  const int64_t static_size = offsets_size(num_static_features);
+  const int64_t dynamic_size = offsets_size(num_dynamic_features);
+  const int64_t dynamic_start = hstu_segment_copy::align_elements(
+      static_size, static_cast<int64_t>(c10::elementSize(jagged_lengths.scalar_type())));
+  auto host_offsets = at::empty({dynamic_start + dynamic_size},
+                                at::TensorOptions().dtype(at::kLong).pinned_memory(on_cuda));
+  auto static_sizes = at::empty({num_static_features}, at::TensorOptions().dtype(at::kLong));
+  auto dynamic_sizes = at::empty({num_dynamic_features}, at::TensorOptions().dtype(at::kLong));
+  auto fill = [&](int64_t first, int64_t count, int64_t* out, int64_t* sizes) {
+    int64_t* collection = out;
+    int64_t* feature = out + count + 1;
+    collection[0] = 0;
+    for (int64_t i = 0; i < count; ++i) {
+      const int64_t f = features_order[first + i];
+      int64_t* row = feature + i * (batch + 1);
+      row[0] = 0;
+      for (int64_t b = 0; b < batch; ++b) row[b + 1] = row[b] + len[f * batch + b];
+      sizes[i] = row[batch];
+      collection[i + 1] = collection[i] + row[batch];
+    }
+  };
+  int64_t* host_offsets_ptr = host_offsets.data_ptr<int64_t>();
+  fill(0, num_static_features, host_offsets_ptr, static_sizes.data_ptr<int64_t>());
+  std::fill(host_offsets_ptr + static_size, host_offsets_ptr + dynamic_start, int64_t{0});
+  fill(num_static_features, num_dynamic_features, host_offsets_ptr + dynamic_start,
+       dynamic_sizes.data_ptr<int64_t>());
+  auto device_offsets = host_offsets.to(jagged_lengths.device(), jagged_lengths.scalar_type(),
+                                        /*non_blocking=*/true, /*copy=*/true);
+  return {static_features,
+          dynamic_features,
+          static_lengths,
+          dynamic_lengths,
+          static_lengths_host,
+          dynamic_lengths_host,
+          device_offsets.narrow(0, 0, static_size),
+          device_offsets.narrow(0, dynamic_start, dynamic_size),
+          static_sizes,
+          dynamic_sizes};
+}
+
 } // namespace
 
 TORCH_LIBRARY_FRAGMENT(hstu_cuda_ops, m) {
@@ -514,9 +796,13 @@ TORCH_LIBRARY_FRAGMENT(hstu_cuda_ops, m) {
   m.def("lengths_splits(Tensor lengths_1d, int num_splits) -> Tensor[]");
   m.def("permute_and_split(Tensor jagged_features, Tensor jagged_lengths, Tensor jagged_offsets, int num_static_features, int num_dynamic_features, int[] features_order) -> Tensor[]");
   m.def("strip_cached_tokens(Tensor values, Tensor lengths, Tensor length_offsets, Tensor num_cached, int[] feature_order) -> (Tensor, Tensor)");
+  m.def("strip_cached_tokens_host(Tensor values, Tensor lengths, Tensor lengths_host, Tensor num_cached_host, int[] feature_order) -> (Tensor, Tensor, Tensor)");
+  m.def("permute_and_split_host(Tensor jagged_features, Tensor jagged_lengths, Tensor lengths_host, int num_static_features, int num_dynamic_features, int[] features_order) -> Tensor[]");
 }
 
 TORCH_LIBRARY_IMPL(hstu_cuda_ops, CPU, m) {
+  m.impl("strip_cached_tokens_host", strip_cached_tokens_host);
+  m.impl("permute_and_split_host", permute_and_split_host);
   m.impl("split_by_lengths", split_by_lengths_cpu);
   m.impl("lengths_reduce_dim1", lengths_reduce_dim1_cpu);
   m.impl("lengths_splits", lengths_splits_cpu);
@@ -525,6 +811,8 @@ TORCH_LIBRARY_IMPL(hstu_cuda_ops, CPU, m) {
 }
 
 TORCH_LIBRARY_IMPL(hstu_cuda_ops, CUDA, m) {
+  m.impl("strip_cached_tokens_host", strip_cached_tokens_host);
+  m.impl("permute_and_split_host", permute_and_split_host);
   m.impl("split_by_lengths", split_by_lengths_cuda);
   m.impl("lengths_reduce_dim1", lengths_reduce_dim1_cuda);
   m.impl("lengths_splits", lengths_splits_cuda);

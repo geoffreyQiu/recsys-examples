@@ -83,16 +83,17 @@ public:
         at::Tensor seqlens,
         at::Tensor merged_cached_lengths,
         at::Tensor host_cached_lengths) override;
-    std::vector<at::Tensor> onboard_kvcache_launch(
+    at::Tensor onboard_kvcache_launch(
         at::Tensor user_ids,
         at::Tensor seqlens,
         at::Tensor merged_cached_lengths,
         at::Tensor host_cached_lengths,
         at::Tensor gpu_cached_startpos,
         at::Tensor gpu_cached_lengths,
-        at::Tensor& task_ids,
+        at::Tensor task_ids,
         at::Tensor kv_page_indices,
-        at::Tensor kv_page_indptr) override;
+        at::Tensor kv_page_indptr,
+        std::vector<at::Tensor>* slot_mappings) override;
     void onboard_kvcache_wait(at::Tensor task_ids) override;
     at::Tensor offload_kvcache_launch(
         at::Tensor user_ids,

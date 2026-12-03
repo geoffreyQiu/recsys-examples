@@ -177,13 +177,13 @@ def _allocate_fake(
     ]
 
 
-def _onboard_launch_fake(
+def _onboard_launch_handles_fake(
     user_ids: torch.Tensor,
     seqlens: torch.Tensor,
     lookup_results: Sequence[torch.Tensor],
     kv_page_indices: torch.Tensor,
     kv_page_indptr: torch.Tensor,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> torch.Tensor:
     _check_1d_cpu_tensor(user_ids, "user_ids")
     _check_1d_cpu_tensor(seqlens, "seqlens")
     # _check_same_length(user_ids, seqlens, "user_ids", "seqlens")
@@ -198,11 +198,23 @@ def _onboard_launch_fake(
     #     lambda: "kv_page_indptr must have shape [batch_size + 1]",
     # )
 
-    batch_size = user_ids.shape[0]
+    return _empty_cpu((user_ids.shape[0],), dtype=torch.int64)
+
+
+def _onboard_launch_fake(
+    user_ids: torch.Tensor,
+    seqlens: torch.Tensor,
+    lookup_results: Sequence[torch.Tensor],
+    kv_page_indices: torch.Tensor,
+    kv_page_indptr: torch.Tensor,
+) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    handles = _onboard_launch_handles_fake(
+        user_ids, seqlens, lookup_results, kv_page_indices, kv_page_indptr
+    )
     return (
         _empty_cpu((_new_dynamic_size(),), dtype=torch.int64),
-        _empty_cpu((batch_size + 1,), dtype=torch.int64),
-        _empty_cpu((batch_size,), dtype=torch.int64),
+        _empty_cpu((user_ids.shape[0] + 1,), dtype=torch.int64),
+        handles,
     )
 
 
@@ -322,6 +334,8 @@ def register_fake_kvcache_manager_ops() -> bool:
     _register_fake("lookup", _lookup_fake)
     _register_fake("allocate", _allocate_fake)
     _register_fake("onboard_launch", _onboard_launch_fake)
+    if _has_op("onboard_launch_handles"):
+        _register_fake("onboard_launch_handles", _onboard_launch_handles_fake)
     _register_fake("onboard_wait", _onboard_wait_fake)
     _register_fake("offload_launch", _offload_launch_fake)
     _register_fake("offload_reap_completed", _offload_reap_completed_fake)

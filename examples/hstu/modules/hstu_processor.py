@@ -12,7 +12,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-from typing import Dict, Optional, Union
+from typing import Dict, Optional, Tuple, Union
 
 # isort: off
 import torch
@@ -51,6 +51,7 @@ def hstu_preprocess_embeddings(
     contextual_mlp: Optional[MLP] = None,
     dtype: Optional[torch.dtype] = None,
     scaling_seqlen: int = -1,
+    host_lengths: Optional[Tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = None,
 ) -> JaggedData:
     """
     Preprocesses the embeddings for use in the HSTU architecture.
@@ -73,6 +74,9 @@ def hstu_preprocess_embeddings(
         batch (HSTUBatch): The batch of ranking data.
         is_inference (bool): Whether is for inference
         dtype (dtype, optional): The output data type of the embeddings.
+        host_lengths (tuple, optional): Inference only: host copies of the item
+            lengths, action lengths and candidate counts. With them, the sizes the
+            host needs are computed without device-to-host copies.
     Returns:
         JaggedData: The preprocessed jagged data, ready for further processing in the HSTU architecture.
     """
@@ -106,17 +110,24 @@ def hstu_preprocess_embeddings(
             assert (
                 batch.num_candidates is not None
             ), "num_candidates should not be None during inference with action embeddings"
-            (
-                sequence_embeddings,
-                sequence_embeddings_lengths,
-                sequence_embeddings_lengths_offsets,
-                _,
-            ) = torch.ops.hstu_cuda_ops.hstu_inference_preprocess(
+            preprocess_args = (
                 item_jt.values().to(dtype),
                 item_jt.lengths(),
                 action_jt.values().to(dtype),
                 action_jt.lengths(),
                 batch.num_candidates,
+            )
+            (
+                sequence_embeddings,
+                sequence_embeddings_lengths,
+                sequence_embeddings_lengths_offsets,
+                _,
+            ) = (
+                torch.ops.hstu_cuda_ops.hstu_inference_preprocess_host(
+                    *preprocess_args, *host_lengths
+                )
+                if host_lengths is not None
+                else torch.ops.hstu_cuda_ops.hstu_inference_preprocess(*preprocess_args)
             )
             history_max_seqlen = (
                 batch.feature_to_max_seqlen[batch.item_feature_name]
@@ -166,9 +177,7 @@ def hstu_preprocess_embeddings(
             contextual_sequence_embeddings = contextual_mlp(
                 contextual_sequence_embeddings
             )
-        contextual_seqlen_offsets = torch.ops.fbgemm.asynchronous_complete_cumsum(
-            contextual_seqlen
-        )
+        contextual_seqlen_offsets = length_to_complete_offsets(contextual_seqlen)
         contextual_max_seqlen = max(
             len(batch.contextual_feature_names), sum(contextual_max_seqlens)
         )
@@ -181,8 +190,8 @@ def hstu_preprocess_embeddings(
             [contextual_max_seqlen, sequence_max_seqlen],
         )
 
-        sequence_embeddings_lengths_offsets = (
-            torch.ops.fbgemm.asynchronous_complete_cumsum(sequence_embeddings_lengths)
+        sequence_embeddings_lengths_offsets = length_to_complete_offsets(
+            sequence_embeddings_lengths
         )
         sequence_max_seqlen = sequence_max_seqlen + contextual_max_seqlen
 
@@ -214,7 +223,11 @@ def hstu_preprocess_embeddings(
         assert (
             num_candidates is not None
         ), "num_candidates should not be None during inference when compiling"
-        total_candidates_seq_len = num_candidates.sum()
+        # From the host copy when there is one: the postprocessor sizes its
+        # outputs from this value, and a device value would be copied back.
+        total_candidates_seq_len = (
+            host_lengths[2].sum() if host_lengths is not None else num_candidates.sum()
+        )
     # In eager mode, materialize the 0-d tensor to a Python int here so the
     # downstream `torch.empty((seq_len_a, D), ...)` inside _Split2DJaggedFunction
     # does not trigger an implicit D2H sync at the end of the forward pass.
@@ -321,6 +334,7 @@ class HSTUBlockPreprocessor(torch.nn.Module):
         embeddings: Dict[str, JaggedTensor],
         batch: HSTUBatch,
         seq_start_position: Optional[torch.Tensor] = None,
+        host_lengths: Optional[Tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = None,
     ) -> JaggedData:
         """
         Preprocesses the embeddings for use in the HSTU architecture.
@@ -349,6 +363,7 @@ class HSTUBlockPreprocessor(torch.nn.Module):
             contextual_mlp=self._contextual_mlp,
             dtype=self._training_dtype,
             scaling_seqlen=self._scaling_seqlen,
+            host_lengths=host_lengths,
         )
         if self._sequence_parallel:
             jd = pad_jd_values(jd, self._tp_size)

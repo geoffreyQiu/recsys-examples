@@ -26,16 +26,17 @@ public:
         at::Tensor merged_cached_lengths,
         at::Tensor host_cached_lengths
     ) = 0;
-    virtual std::vector<at::Tensor> onboard_kvcache_launch(
+    virtual at::Tensor onboard_kvcache_launch(
         at::Tensor user_ids,
         at::Tensor seqlens,
         at::Tensor merged_cached_lengths,
         at::Tensor host_cached_lengths,
         at::Tensor gpu_cached_startpos,
         at::Tensor gpu_cached_lengths,
-        at::Tensor& task_ids,  // in: lookup task ids; out: onboard handles (-1: nothing to wait for)
+        at::Tensor task_ids,
         at::Tensor kv_page_indices,
-        at::Tensor kv_page_indptr
+        at::Tensor kv_page_indptr,
+        std::vector<at::Tensor>* slot_mappings
     ) = 0;
     virtual void onboard_kvcache_wait(at::Tensor task_ids) = 0;
     virtual at::Tensor offload_kvcache_launch(

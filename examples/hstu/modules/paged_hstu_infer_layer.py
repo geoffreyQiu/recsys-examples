@@ -39,6 +39,10 @@ def _select_addmm_silu_impl(sm: int):
     raise ValueError(f"Unsupported SM major version: {sm}")
 
 
+# Upper bound on the tokens one append_kvcache call writes (see its use below).
+_APPEND_KVCACHE_MAX_NNZ = 1 << 24
+
+
 class PagedHSTUInferLayer(torch.nn.Module):
     """
     x = ln(x)
@@ -357,7 +361,11 @@ class PagedHSTUInferLayer(torch.nn.Module):
                     jd.num_candidates_offsets, batch_size, is_offsets=True
                 ),
                 kv_cache_metadata.new_history_nnz_cuda,
-                0,  # max_nnz, 0 means use nnz_cuda
+                # A positive max_nnz only sizes the grid (capped by occupancy);
+                # the kernel reads the live count from new_history_nnz_cuda. 0
+                # would make the operator copy that count to the host, a
+                # device-to-host copy and host sync in every layer.
+                _APPEND_KVCACHE_MAX_NNZ,
                 kv_cache_table,
                 kv_cache_metadata.kv_indices,
                 kv_cache_metadata.kv_indptr,

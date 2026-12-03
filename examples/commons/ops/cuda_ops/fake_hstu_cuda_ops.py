@@ -7,6 +7,7 @@ def _hstu_inference_preprocess_fake(
     action_values,
     action_lengths,
     num_candidates,
+    candidate_offsets_dtype=torch.int32,
 ):
     torch._check(item_values.dim() == 2)
     torch._check(action_values.dim() == 2)
@@ -22,9 +23,9 @@ def _hstu_inference_preprocess_fake(
     batch_size = item_lengths.size(0)
     return (
         item_values.new_empty((output_len, item_values.size(1))),
-        item_lengths.new_empty((batch_size,), dtype=item_lengths.dtype),
-        item_lengths.new_empty((batch_size + 1,), dtype=item_lengths.dtype),
-        item_lengths.new_empty((batch_size + 1,), dtype=num_candidates.dtype),
+        item_values.new_empty((batch_size,), dtype=torch.int64),
+        item_values.new_empty((batch_size + 1,), dtype=torch.int64),
+        item_values.new_empty((batch_size + 1,), dtype=candidate_offsets_dtype),
     )
 
 
@@ -130,4 +131,118 @@ def _strip_cached_tokens_fake(
 if hasattr(torch.ops.hstu_cuda_ops, "strip_cached_tokens"):
     torch.library.register_fake("hstu_cuda_ops::strip_cached_tokens")(
         _strip_cached_tokens_fake
+    )
+
+
+# ---------------------------------------------------------------------------
+# Host-lengths variants and the mapped host readback (host_readback.cu).
+# ---------------------------------------------------------------------------
+
+
+def _to_host_mapped_fake(tensors):
+    return [torch.empty(t.shape, dtype=t.dtype, device="cpu") for t in tensors]
+
+
+if hasattr(torch.ops.hstu_cuda_ops, "to_host_mapped"):
+    torch.library.register_fake("hstu_cuda_ops::to_host_mapped")(_to_host_mapped_fake)
+
+
+def _hstu_inference_preprocess_host_fake(
+    item_values,
+    item_lengths,
+    action_values,
+    action_lengths,
+    num_candidates,
+    item_lengths_host,
+    action_lengths_host,
+    num_candidates_host,
+):
+    torch._check(item_lengths_host.dim() == 1)
+    torch._check(action_lengths_host.dim() == 1)
+    torch._check(num_candidates_host.dim() == 1)
+    return _hstu_inference_preprocess_fake(
+        item_values,
+        item_lengths,
+        action_values,
+        action_lengths,
+        num_candidates,
+        candidate_offsets_dtype=torch.int64,
+    )
+
+
+if hasattr(torch.ops.hstu_cuda_ops, "hstu_inference_preprocess_host"):
+    torch.library.register_fake("hstu_cuda_ops::hstu_inference_preprocess_host")(
+        _hstu_inference_preprocess_host_fake
+    )
+
+
+def _strip_cached_tokens_host_fake(
+    values,
+    lengths,
+    lengths_host,
+    num_cached_host,
+    feature_order: list,
+):
+    torch._check(values.dim() == 1)
+    torch._check(lengths.dim() == 1)
+    torch._check(lengths_host.dim() == 1)
+    torch._check(num_cached_host.dim() == 1)
+    torch._check(len(feature_order) >= 2)
+    torch._check(lengths.size(0) == num_cached_host.size(0) * len(feature_order))
+
+    ctx = torch.library.get_ctx()
+    output_len = ctx.new_dynamic_size()
+    return (
+        values.new_empty((output_len,)),
+        lengths.new_empty(lengths.shape),
+        lengths_host.new_empty(lengths_host.shape, dtype=torch.int64),
+    )
+
+
+if hasattr(torch.ops.hstu_cuda_ops, "strip_cached_tokens_host"):
+    torch.library.register_fake("hstu_cuda_ops::strip_cached_tokens_host")(
+        _strip_cached_tokens_host_fake
+    )
+
+
+def _permute_and_split_host_fake(
+    jagged_features,
+    jagged_lengths,
+    lengths_host,
+    num_static_features: int,
+    num_dynamic_features: int,
+    features_order: list,
+):
+    torch._check(jagged_features.dim() == 1)
+    torch._check(jagged_lengths.dim() == 1)
+    torch._check(lengths_host.dim() == 1)
+    torch._check(num_static_features > 0)
+    torch._check(num_dynamic_features > 0)
+
+    num_features = num_static_features + num_dynamic_features
+    batch = jagged_lengths.size(0) // num_features
+    ctx = torch.library.get_ctx()
+    static_output_len = ctx.new_dynamic_size()
+    dynamic_output_len = ctx.new_dynamic_size()
+    return [
+        jagged_features.new_empty((static_output_len,)),
+        jagged_features.new_empty((dynamic_output_len,)),
+        jagged_lengths.new_empty((batch * num_static_features,)),
+        jagged_lengths.new_empty((batch * num_dynamic_features,)),
+        lengths_host.new_empty((batch * num_static_features,), dtype=torch.int64),
+        lengths_host.new_empty((batch * num_dynamic_features,), dtype=torch.int64),
+        jagged_lengths.new_empty(
+            (num_static_features + 1 + num_static_features * (batch + 1),)
+        ),
+        jagged_lengths.new_empty(
+            (num_dynamic_features + 1 + num_dynamic_features * (batch + 1),)
+        ),
+        lengths_host.new_empty((num_static_features,), dtype=torch.int64),
+        lengths_host.new_empty((num_dynamic_features,), dtype=torch.int64),
+    ]
+
+
+if hasattr(torch.ops.hstu_cuda_ops, "permute_and_split_host"):
+    torch.library.register_fake("hstu_cuda_ops::permute_and_split_host")(
+        _permute_and_split_host_fake
     )

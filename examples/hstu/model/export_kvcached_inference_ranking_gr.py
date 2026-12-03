@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 import os
+from typing import Optional
 
 import torch
 from commons.datasets.hstu_batch import HSTUBatch
@@ -42,12 +43,6 @@ class ExportKVCachedInferenceRankingGR(torch.nn.Module):
         self.dense_module = dense_module
         self.kvcache_config = kvcache_config
         self.offload_to_cpu = offload_to_cpu
-
-        self.register_buffer(
-            "_offload_slot_mapping_sentinel",
-            torch.full((1,), -1, dtype=torch.int64),
-            persistent=False,
-        )
 
     def bfloat16(self):
         self.dense_module.bfloat16()
@@ -134,12 +129,57 @@ class ExportKVCachedInferenceRankingGR(torch.nn.Module):
         )
         return batch
 
+    def _strip_cached_tokens_host(
+        self, batch: HSTUBatch, lengths_host: torch.Tensor, cached_lengths: torch.Tensor
+    ):
+        """_strip_cached_tokens from host copies of the lengths and cached
+        lengths: no device-to-host copy. Returns the batch and its host lengths."""
+        num_context = len(batch.contextual_feature_names)
+        feature_order = list(range(num_context + 2))
+        (
+            new_values,
+            new_lengths,
+            new_lengths_host,
+        ) = torch.ops.hstu_cuda_ops.strip_cached_tokens_host(
+            batch.features.values(),
+            batch.features.lengths(),
+            lengths_host,
+            cached_lengths,
+            feature_order,
+        )
+        batch.features = KeyedJaggedTensor(
+            values=new_values,
+            lengths=new_lengths,
+            keys=batch.features.keys(),
+        )
+        return batch, new_lengths_host
+
+    @staticmethod
+    def _preprocess_host_lengths(
+        batch: HSTUBatch, lengths_host: torch.Tensor, num_candidates_host: torch.Tensor
+    ):
+        """Host item lengths, action lengths and candidate counts for the
+        preprocessor, from the host copy of the KJT lengths (key-major)."""
+        keys = list(batch.features.keys())
+        per_key = lengths_host.view(len(keys), -1)
+        return (
+            per_key[keys.index(batch.item_feature_name)],
+            per_key[keys.index(batch.action_feature_name)],
+            num_candidates_host,
+        )
+
     def forward(
         self,
         batch: HSTUBatch,
         user_ids: torch.Tensor,
         total_history_lengths: torch.Tensor,
+        lengths_host: Optional[torch.Tensor] = None,
+        num_candidates_host: Optional[torch.Tensor] = None,
     ):
+        """lengths_host and num_candidates_host: optional host copies of
+        batch.features.lengths() and batch.num_candidates. With them, every size
+        the host needs is computed on the host, and the forward copies nothing
+        from the device except inside the embedding library."""
         with torch.inference_mode():
             logical_batch_size = user_ids.shape[0]
             lookup_res = torch.ops.kvcache_manager_ops.lookup(
@@ -155,25 +195,41 @@ class ExportKVCachedInferenceRankingGR(torch.nn.Module):
             )
             kvcache_metadata = self._kvcache_metadata_from_ops(alloc_result)
 
-            onboard_slot_mappings = torch.ops.kvcache_manager_ops.onboard_launch(
+            onboard_task_ids = torch.ops.kvcache_manager_ops.onboard_launch_handles(
                 user_ids,
                 total_history_lengths,
                 lookup_res,
                 alloc_result[0],
                 alloc_result[2],
             )
-            onboard_task_ids = onboard_slot_mappings[2]
 
             lookup_result = self._lookup_result_from_ops(user_ids, lookup_res)
-            striped_batch = self._strip_cached_tokens(
-                batch, lookup_result.cached_lengths
-            )
-            embeddings = self.sparse_module(striped_batch.features)
+            host_lengths = None
+            if lengths_host is not None and num_candidates_host is not None:
+                striped_batch, striped_lengths_host = self._strip_cached_tokens_host(
+                    batch, lengths_host, lookup_result.cached_lengths
+                )
+                embeddings = self.sparse_module(
+                    striped_batch.features, lengths_host=striped_lengths_host
+                )
+                host_lengths = self._preprocess_host_lengths(
+                    striped_batch, striped_lengths_host, num_candidates_host
+                )
+            else:
+                striped_batch = self._strip_cached_tokens(
+                    batch, lookup_result.cached_lengths
+                )
+                embeddings = self.sparse_module(striped_batch.features)
 
             jagged_data = self.dense_module._hstu_block._preprocessor(
                 embeddings=embeddings,
                 batch=striped_batch,
-                seq_start_position=lookup_result.cached_lengths.cuda(),
+                # The cached lengths are on the host: a non-blocking copy does
+                # not wait for the device.
+                seq_start_position=lookup_result.cached_lengths.to(
+                    device=striped_batch.features.values().device, non_blocking=True
+                ),
+                host_lengths=host_lengths,
             )
             jagged_data.scaling_seqlen = self.dense_module._scaling_seqlen
             kvcache_metadata.kv_seqlen_offsets = (
@@ -213,7 +269,8 @@ class ExportKVCachedInferenceRankingGR(torch.nn.Module):
                     lookup_res[3],
                     alloc_result[0],
                     alloc_result[2],
-                    [self._offload_slot_mapping_sentinel.cpu()],
+                    # Built on the host: a device constant would be copied back.
+                    [torch.full((1,), -1, dtype=torch.int64)],
                     logits,
                 )
             # The request commits at offload_launch, or else at request_finish;

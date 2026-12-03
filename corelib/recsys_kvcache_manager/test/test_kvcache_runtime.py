@@ -141,19 +141,34 @@ class Fixture:
         self.anchor = torch.empty(0, dtype=torch.int64)
         self.ops.init_kvcache(self.anchor)
 
-    def request(self, ids, lengths):
+    def request(self, ids, lengths, *, mapping_lengths=None):
         ids = torch.tensor(ids, dtype=torch.int64)
         lengths = torch.tensor(lengths, dtype=torch.int64)
         lookup = self.ops.lookup(ids, lengths, ids)
         allocation = self.ops.allocate(ids, lengths, lookup[1], lookup[5])
-        return self.onboard(ids, lengths, lookup, allocation)
+        return self.onboard(ids, lengths, lookup, allocation, mapping_lengths)
 
-    def onboard(self, ids, lengths, lookup, allocation):
-        launched = self.ops.onboard_launch(
-            ids, lengths, lookup, allocation[0], allocation[2]
-        )
-        tables = self.ops.onboard_wait(launched[2], allocation[0])
-        return ids, lengths, lookup, allocation, tables
+    def onboard(self, ids, lengths, lookup, allocation, mapping_lengths=None):
+        args = (ids, lengths, lookup, allocation[0], allocation[2])
+        if mapping_lengths is None:
+            handles = self.ops.onboard_launch_handles(*args)
+        else:
+            slots, offsets, handles = self.ops.onboard_launch(*args)
+            expected_offsets = [0]
+            for length in mapping_lengths:
+                expected_offsets.append(expected_offsets[-1] + length)
+            assert offsets.tolist() == expected_offsets
+
+        tables = self.ops.onboard_wait(handles, allocation[0])
+        request = (ids, lengths, lookup, allocation, tables)
+        if mapping_lengths is not None:
+            for row, length in enumerate(mapping_lengths):
+                pages, positions = self.coordinates(request, row)
+                expected = (pages * PAGE + positions)[:length].cpu()
+                torch.testing.assert_close(
+                    slots[expected_offsets[row] : expected_offsets[row + 1]], expected
+                )
+        return request
 
     @staticmethod
     def coordinates(request, row):
@@ -267,13 +282,13 @@ def lifecycle(f):
     assert f.ops.request_finish(source).data_ptr() != source.data_ptr()
     checks.append("request_finish_returns_fresh_storage")
 
-    request = f.request([11, 22], [64, 64])
+    request = f.request([11, 22], [64, 64], mapping_lengths=[64, 64])
     assert request[2][1].tolist() == [0, 0]
     f.fill_missing(request)
     f.check(request)
     checks.append("cold_fill")
 
-    hit = f.request([11, 22], [64, 64])
+    hit = f.request([11, 22], [64, 64], mapping_lengths=[0, 0])
     assert hit[2][1].tolist() == [64, 64]
     f.check(hit)
     checks.append("gpu_hit")
@@ -329,7 +344,7 @@ def lifecycle(f):
     f.evict([11])
     checks.append("partial_cpu_prefix_and_append")
 
-    mixed = f.request([22, 11, 33], [64, 96, 32])
+    mixed = f.request([22, 11, 33], [64, 96, 32], mapping_lengths=[64, 96, 32])
     assert mixed[2][1].tolist() == [64, 96, 0], mixed[2][1]
     assert mixed[2][3][0].item() == 64
     assert mixed[2][5][1].item() == 96

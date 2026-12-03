@@ -972,11 +972,11 @@ std::vector<int64_t> ExportKVCacheRuntime::slot_mapping_locked(int64_t uid, int6
     return slots;
 }
 
-std::vector<at::Tensor> ExportKVCacheRuntime::onboard_kvcache_launch(
+at::Tensor ExportKVCacheRuntime::onboard_kvcache_launch(
     at::Tensor user_ids, at::Tensor seqlens, at::Tensor merged_cached_lengths,
     at::Tensor host_cached_lengths, at::Tensor gpu_cached_startpos,
-    at::Tensor gpu_cached_lengths, at::Tensor& task_ids, at::Tensor kv_page_indices,
-    at::Tensor kv_page_indptr) {
+    at::Tensor gpu_cached_lengths, at::Tensor task_ids, at::Tensor kv_page_indices,
+    at::Tensor kv_page_indptr, std::vector<at::Tensor>* slot_mappings) {
     (void)kv_page_indices;  // slot mappings come from the host page table
     (void)kv_page_indptr;
     check_cpu_long(user_ids, "user_ids");
@@ -1006,22 +1006,24 @@ std::vector<at::Tensor> ExportKVCacheRuntime::onboard_kvcache_launch(
                            gpu_length[row] == lengths[row] && merged[row] == lengths[row];
         }
 
-        std::vector<at::Tensor> slot_mappings;
-        slot_mappings.reserve(batch_size);
+        if (slot_mappings) slot_mappings->reserve(batch_size);
         std::vector<int64_t> launch_tasks;
         std::vector<at::Tensor> launch_slots;
         std::vector<int64_t> launch_uids;
         for (int64_t row = 0; row < batch_size; ++row) {
             if (full_gpu_hit) {
-                slot_mappings.push_back(cpu_tensor(0, at::kLong));
+                if (slot_mappings) slot_mappings->push_back(cpu_tensor(0, at::kLong));
                 continue;
             }
-            auto slots = slot_mapping_locked(ids[row], lengths[row]);
-            auto mapping = cpu_tensor(lengths[row], at::kLong);
-            std::copy(slots.begin(), slots.end(), mapping.data_ptr<int64_t>());
-            // lookup counted these CPU-tier tokens as cached: they must be restored.
             const bool needs_onboard = merged[row] > 0 && host[row] > 0 &&
                 (host[row] > gpu_start[row] + gpu_length[row] || gpu_start[row] > 0);
+            if (!needs_onboard && !slot_mappings) continue;
+
+            // Full mappings are optional. A FlexKV GET only needs the CPU-tier prefix.
+            const int64_t mapping_length = slot_mappings ? lengths[row] : host[row];
+            auto slots = slot_mapping_locked(ids[row], mapping_length);
+            auto mapping = cpu_tensor(mapping_length, at::kLong);
+            std::copy(slots.begin(), slots.end(), mapping.data_ptr<int64_t>());
             if (needs_onboard) {
                 TORCH_CHECK(!host_disabled_ && tasks[row] >= 0 && request.matches.count(tasks[row]),
                             "KV-cache onboarding of user ", ids[row], " needs the FlexKV CPU tier, "
@@ -1030,7 +1032,7 @@ std::vector<at::Tensor> ExportKVCacheRuntime::onboard_kvcache_launch(
                 launch_slots.push_back(mapping.slice(0, 0, host[row]));
                 launch_uids.push_back(ids[row]);
             }
-            slot_mappings.push_back(std::move(mapping));
+            if (slot_mappings) slot_mappings->push_back(std::move(mapping));
         }
 
         auto handles = at::full({batch_size}, -1, at::TensorOptions().dtype(at::kLong));
@@ -1065,8 +1067,7 @@ std::vector<at::Tensor> ExportKVCacheRuntime::onboard_kvcache_launch(
         }
         // Cancel every other match, or the server keeps its CPU blocks locked.
         cancel_matches_locked(request.matches);
-        task_ids = handles;
-        return slot_mappings;
+        return handles;
     } catch (...) {
         fail_request_locked(lock, request);
         throw;

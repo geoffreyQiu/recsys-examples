@@ -31,6 +31,8 @@ _ALL_EXT_MODULES = [
             "ops/cuda_ops/csrc/jagged_tensor_op_cuda.cpp",
             "ops/cuda_ops/csrc/jagged_tensor_op_kernel.cu",
             "ops/cuda_ops/csrc/kjt_aux_op.cpp",
+            "ops/cuda_ops/csrc/host_readback.cu",
+            "ops/cuda_ops/csrc/segment_copy.cu",
         ],
         extra_compile_args={
             "cxx": ["-O3", "-std=c++17", "-DWITH_PYBIND11=1"],

@@ -8,6 +8,7 @@
 #include <c10/cuda/CUDAGuard.h>
 #include <ATen/cuda/CUDAContext.h>
 #include <ATen/Dispatch.h>
+#include <algorithm>
 #include <cuda_bf16.h>
 constexpr int kMaxNumTensors = 128;
 template <typename T>
@@ -352,4 +353,93 @@ void compute_block_workloads_cuda(
     );
     C10_CUDA_KERNEL_LAUNCH_CHECK();
     return;
+}
+// ---------------------------------------------------------------------------
+// hstu_inference_preprocess: interleaved item/action histories followed by the
+// candidates, for every sample in one launch. meta holds, per sample,
+// [item_start, action_start, history_len, num_candidates, dst_start, extra]
+// (extra = action length - item length, 0 or 1). Rows are copied as raw bytes,
+// so every dtype shares the kernel.
+// ---------------------------------------------------------------------------
+namespace {
+constexpr int kPreprocessMetaFields = 6;
+
+template <typename V>
+__global__ void hstu_preprocess_interleave_kernel(
+    const char* __restrict__ item,
+    const char* __restrict__ action,
+    char* __restrict__ out,
+    const int64_t* __restrict__ meta,
+    int32_t batch_size,
+    int64_t row_vectors,
+    int64_t total_rows) {
+    const int warps_per_block = blockDim.x / 32;
+    const int warp = threadIdx.x / 32;
+    const int lane = threadIdx.x % 32;
+    const int64_t row_bytes = row_vectors * static_cast<int64_t>(sizeof(V));
+    for (int64_t row = static_cast<int64_t>(blockIdx.x) * warps_per_block + warp; row < total_rows;
+         row += static_cast<int64_t>(gridDim.x) * warps_per_block) {
+        int b = 0;
+        while (b + 1 < batch_size && meta[(b + 1) * kPreprocessMetaFields + 4] <= row) ++b;
+        const int64_t* m = meta + b * kPreprocessMetaFields;
+        const int64_t item_start = m[0], action_start = m[1], history = m[2], extra = m[5];
+        const int64_t local = row - m[4];
+        const int64_t history_rows = 2 * history + extra;
+        const char* src;
+        if (local >= history_rows) {
+            src = item + (item_start + history + (local - history_rows)) * row_bytes;
+        } else if (extra == 0) {
+            src = (local % 2 == 0) ? item + (item_start + local / 2) * row_bytes
+                                   : action + (action_start + local / 2) * row_bytes;
+        } else if (local == 0) {
+            src = action + action_start * row_bytes;
+        } else {
+            const int64_t k = local - 1;
+            src = (k % 2 == 0) ? item + (item_start + k / 2) * row_bytes
+                               : action + (action_start + 1 + k / 2) * row_bytes;
+        }
+        const V* src_v = reinterpret_cast<const V*>(src);
+        V* dst_v = reinterpret_cast<V*>(out + row * row_bytes);
+        for (int64_t v = lane; v < row_vectors; v += 32) dst_v[v] = src_v[v];
+    }
+}
+}  // namespace
+
+void hstu_preprocess_interleave_cuda(
+    const at::Tensor& item_values,
+    const at::Tensor& action_values,
+    at::Tensor& output_values,
+    const at::Tensor& meta,
+    int64_t batch_size) {
+    const int64_t total_rows = output_values.size(0);
+    if (total_rows == 0) return;
+    TORCH_CHECK(item_values.is_contiguous() && action_values.is_contiguous() &&
+                    output_values.is_contiguous(),
+                "hstu_inference_preprocess expects contiguous values");
+    const int64_t row_bytes = output_values.size(1) * output_values.element_size();
+    const auto aligned = [](const at::Tensor& t, int64_t n) {
+        return reinterpret_cast<uintptr_t>(t.data_ptr()) % n == 0;
+    };
+    const c10::cuda::CUDAGuard guard(output_values.device());
+    const auto stream = at::cuda::getCurrentCUDAStream();
+    constexpr int kThreads = 128;
+    const int64_t rows_per_block = kThreads / 32;
+    const int64_t blocks = std::min<int64_t>((total_rows + rows_per_block - 1) / rows_per_block, 65535);
+    const auto* item = static_cast<const char*>(item_values.data_ptr());
+    const auto* action = static_cast<const char*>(action_values.data_ptr());
+    auto* out = static_cast<char*>(output_values.data_ptr());
+    const auto* meta_ptr = meta.data_ptr<int64_t>();
+    if (row_bytes % 16 == 0 && aligned(item_values, 16) && aligned(action_values, 16) &&
+        aligned(output_values, 16)) {
+        hstu_preprocess_interleave_kernel<uint4><<<blocks, kThreads, 0, stream>>>(
+            item, action, out, meta_ptr, static_cast<int32_t>(batch_size), row_bytes / 16, total_rows);
+    } else if (row_bytes % 4 == 0 && aligned(item_values, 4) && aligned(action_values, 4) &&
+               aligned(output_values, 4)) {
+        hstu_preprocess_interleave_kernel<uint32_t><<<blocks, kThreads, 0, stream>>>(
+            item, action, out, meta_ptr, static_cast<int32_t>(batch_size), row_bytes / 4, total_rows);
+    } else {
+        hstu_preprocess_interleave_kernel<uint8_t><<<blocks, kThreads, 0, stream>>>(
+            item, action, out, meta_ptr, static_cast<int32_t>(batch_size), row_bytes, total_rows);
+    }
+    C10_CUDA_KERNEL_LAUNCH_CHECK();
 }
