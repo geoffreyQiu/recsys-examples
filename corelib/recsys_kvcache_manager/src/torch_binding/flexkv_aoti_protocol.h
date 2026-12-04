@@ -27,10 +27,14 @@ enum class FlexKVOpcode : uint8_t {
     Shutdown = 10,
     Start = 11,
     RegisterTPClient = 12,
+    MatchPositionRanges = 13,
+    LaunchPageTasks = 14,
+    LeasePositionRanges = 15,
     IsReadyResponse = 101,
     GetMatchResponse = 102,
     WaitResponse = 103,
     TryWaitResponse = 104,
+    MatchPositionRangesResponse = 105,
     ErrorResponse = 127,
 };
 

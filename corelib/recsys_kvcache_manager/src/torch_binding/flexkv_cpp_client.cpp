@@ -206,6 +206,50 @@ std::vector<std::pair<int64_t, at::Tensor>> FlexKVCppClient::get_match_batch(
     return results;
 }
 
+std::vector<std::pair<int64_t, int64_t>> FlexKVCppClient::match_position_ranges(
+    const std::vector<at::Tensor>& positions,
+    const std::vector<std::vector<std::string>>& namespaces,
+    std::unordered_map<int64_t, std::vector<int64_t>>* held_pages, int64_t session_cookie) {
+    TORCH_CHECK(positions.size() == namespaces.size(), "position batch size mismatch");
+    FlexKVBufferWriter writer;
+    writer.writeHeader(held_pages ? FlexKVOpcode::LeasePositionRanges : FlexKVOpcode::MatchPositionRanges);
+    writer.writeI32(impl_->dp_client_id_);
+    if (held_pages) writer.writeI64(session_cookie);
+    writer.writeI32(positions.size());
+    std::vector<std::pair<int64_t, int64_t>> results;
+    results.reserve(positions.size());
+    for (size_t i = 0; i < positions.size(); ++i) {
+        const auto id = impl_->next_task_id();
+        writer.writeI64(id);
+        writer.writeI64(positions[i].numel());
+        writer.writeStringList(namespaces[i]);
+        results.emplace_back(id, 0);
+    }
+    const auto response = impl_->send_and_recv(std::move(writer).finish());
+    FlexKVBufferReader reader(response);
+    const auto op = reader.readHeader();
+    if (op == FlexKVOpcode::ErrorResponse) TORCH_CHECK(false, decodeErrorResponse(response));
+    TORCH_CHECK(op == FlexKVOpcode::MatchPositionRangesResponse &&
+                reader.readI32() == static_cast<int32_t>(positions.size()),
+                "unexpected FlexKV position match response");
+    for (size_t i = 0; i < results.size(); ++i) {
+        TORCH_CHECK(reader.readI64() == results[i].first, "unexpected position match task id");
+        results[i].second = reader.readI64();
+        TORCH_CHECK(results[i].second >= 0 && results[i].second <= positions[i].numel(),
+                    "invalid matched history length");
+        if (held_pages) {
+            const auto count = reader.readI32();
+            TORCH_CHECK(count >= 0 && count <= results[i].second, "Invalid FlexKV CPU page count");
+            if (count > 0) {
+                auto& pages = (*held_pages)[results[i].first];
+                pages.resize(count);
+                for (auto& page : pages) page = reader.readI64();
+            }
+        }
+    }
+    return results;
+}
+
 int64_t FlexKVCppClient::put_async(
     const at::Tensor& token_ids,
     const at::Tensor& slot_mapping,
@@ -243,19 +287,32 @@ int64_t FlexKVCppClient::get_async(
 std::vector<int64_t> FlexKVCppClient::launch_tasks(
     const std::vector<int64_t>& task_ids,
     const std::vector<at::Tensor>& slot_mappings,
-    bool as_batch) {
+    bool as_batch,
+    int tokens_per_page) {
     // FlexKV only merges multiple tasks. A single task keeps its original ID.
     as_batch = as_batch && task_ids.size() > 1;
     int64_t batch_id = -1;
     if (as_batch) {
         batch_id = impl_->next_task_id();
     }
-    impl_->send_only(encodeLaunchTasksRequest(
-        impl_->dp_client_id_,
-        task_ids,
-        slot_mappings,
-        as_batch,
-        batch_id));
+    if (tokens_per_page > 0) {
+        TORCH_CHECK(task_ids.size() == slot_mappings.size(), "page batch size mismatch");
+        FlexKVBufferWriter writer;
+        writer.writeHeader(FlexKVOpcode::LaunchPageTasks);
+        writer.writeI32(impl_->dp_client_id_);
+        writer.writeI32(tokens_per_page);
+        writer.writeI32(task_ids.size());
+        for (size_t row = 0; row < task_ids.size(); ++row) {
+            writer.writeI64(task_ids[row]);
+            writer.writeInt64Tensor(slot_mappings[row]);
+        }
+        writer.writeBool(as_batch);
+        writer.writeI64(batch_id);
+        impl_->send_only(std::move(writer).finish());
+    } else {
+        impl_->send_only(encodeLaunchTasksRequest(impl_->dp_client_id_, task_ids,
+                                                 slot_mappings, as_batch, batch_id));
+    }
     if (as_batch) {
         return {batch_id};
     }

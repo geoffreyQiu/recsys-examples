@@ -51,6 +51,11 @@ public:
         int layer_granularity,
         const std::vector<std::vector<std::string>>& namespaces);
 
+    std::vector<std::pair<int64_t, int64_t>> match_position_ranges(
+        const std::vector<at::Tensor>& positions,
+        const std::vector<std::vector<std::string>>& namespaces,
+        std::unordered_map<int64_t, std::vector<int64_t>>* held_pages = nullptr, int64_t session_cookie = 0);
+
     int64_t put_async(
         const at::Tensor& token_ids,
         const at::Tensor& slot_mapping,
@@ -67,7 +72,8 @@ public:
     std::vector<int64_t> launch_tasks(
         const std::vector<int64_t>& task_ids,
         const std::vector<at::Tensor>& slot_mappings,
-        bool as_batch = false);
+        bool as_batch = false,
+        int tokens_per_page = 0);
 
     std::unordered_map<int64_t, KVTaskResponse> wait(
         const std::vector<int64_t>& task_ids,
