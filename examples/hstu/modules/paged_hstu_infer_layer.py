@@ -17,6 +17,8 @@ import paged_kvcache_ops  # noqa: F401
 import commons.ops.cuda_ops.fake_paged_kvcache_ops  # noqa: F401
 
 # isort: on
+import os
+
 import torch
 import torch.nn.functional as F
 from configs import InferenceHSTUConfig
@@ -82,6 +84,12 @@ class PagedHSTUInferLayer(torch.nn.Module):
         ]
         self._max_seqlen = config.max_seq_len
         self._export_mode = self._resolve_export_mode(config)
+        self._num_layers = config.num_layers
+        self._restore_group_size = self._num_layers
+        if self._export_mode:
+            self._restore_group_size = max(
+                1, int(os.environ.get("HSTU_AOTI_RESTORE_GROUP_SIZE", self._num_layers))
+            )
 
         dtype = (
             torch.bfloat16
@@ -335,7 +343,19 @@ class PagedHSTUInferLayer(torch.nn.Module):
             eps=self._eps,
         )
 
-        mixed_uvqk = self.uvqk_addmm_impl(normed_input, num_tokens)
+        restore_anchor = None
+        if (
+            self._export_mode
+            and kv_cache_metadata is not None
+            and kv_cache_metadata.onboard_task_ids is not None
+        ):
+            # The GEMM is already materialized and independent of the cache. A
+            # post-activation anchor makes Inductor write the entire SiLU result
+            # for a wait that only needs its scheduling dependency.
+            restore_anchor = self._linear_uvqk(normed_input)
+            mixed_uvqk = F.silu(restore_anchor)
+        else:
+            mixed_uvqk = self.uvqk_addmm_impl(normed_input, num_tokens)
         (user, value, query, key) = torch.split(
             mixed_uvqk,
             self._split_arg_list,
@@ -351,7 +371,23 @@ class PagedHSTUInferLayer(torch.nn.Module):
                 raise RuntimeError("kv_cache_metadata must not be None in export mode")
 
         if kv_cache_metadata is not None:
-            kv_cache_table = kv_cache_metadata.kv_cache_table[self.layer_idx]
+            if restore_anchor is not None:
+                offset = self.layer_idx % self._restore_group_size
+                if offset == 0:
+                    count = min(
+                        self._restore_group_size, self._num_layers - self.layer_idx
+                    )
+                    kv_cache_metadata.kv_cache_table = (
+                        torch.ops.kvcache_manager_ops.onboard_wait_group(
+                            kv_cache_metadata.onboard_task_ids,
+                            restore_anchor,
+                            self.layer_idx,
+                            count,
+                        )
+                    )
+                kv_cache_table = kv_cache_metadata.kv_cache_table[offset]
+            else:
+                kv_cache_table = kv_cache_metadata.kv_cache_table[self.layer_idx]
             kv_cache_table = torch.ops.paged_kvcache_ops.append_kvcache(
                 key,
                 value,

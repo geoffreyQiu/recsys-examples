@@ -402,12 +402,22 @@ def lifecycle(f):
 def onboard_failure(f):
     f.publish(f.serve([5], [64]))
     f.evict([5])
-    expect_error(lambda: f.request([5], [64]), "injected onboard failure")
+    ids = torch.tensor([5], dtype=torch.int64)
+    lengths = torch.tensor([64], dtype=torch.int64)
+    prepared = f.ops.prepare_request(ids, lengths)
+    assert prepared[5].tolist() == [64] and prepared[-1].item() >= 0
+    # A later group may be requested first. The worker exposes all layers
+    # together, so its injected failure must be observed before returning any.
+    expect_error(
+        lambda: f.ops.onboard_wait_group(prepared[-1], f.anchor, 1, 1),
+        "injected onboard failure",
+    )
     # The failed request's pages are rolled back, not served as a GPU hit.
-    retry = f.request([5], [64])
-    assert retry[2][3].tolist() == [0], retry[2][3]
-    assert retry[2][5].tolist() == [64], retry[2][5]
-    f.check(retry)
+    retry = f.ops.prepare_request(ids, lengths)
+    assert retry[3].tolist() == [0] and retry[5].tolist() == [64]
+    (last,) = f.ops.onboard_wait_group(retry[-1], f.anchor, 1, 1)
+    (first,) = f.ops.onboard_wait_group(retry[-1], f.anchor, 0, 1)
+    f.check((ids, lengths, retry[:7], retry[7:-1], [first, last]))
     return ["onboard_failure_rolled_back"]
 
 

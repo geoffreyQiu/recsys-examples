@@ -182,26 +182,15 @@ class ExportKVCachedInferenceRankingGR(torch.nn.Module):
         from the device except inside the embedding library."""
         with torch.inference_mode():
             logical_batch_size = user_ids.shape[0]
-            lookup_res = torch.ops.kvcache_manager_ops.lookup(
-                user_ids,
-                total_history_lengths,
-                user_ids,
+            # These results become available after the restore has been submitted.
+            # This dependency lets embedding/preprocessing overlap the transfer.
+            prepared = torch.ops.kvcache_manager_ops.prepare_request(
+                user_ids, total_history_lengths
             )
-            alloc_result = torch.ops.kvcache_manager_ops.allocate(
-                user_ids,
-                total_history_lengths,
-                lookup_res[1],
-                lookup_res[5],
-            )
+            lookup_res = prepared[:7]
+            alloc_result = prepared[7:-1]
+            onboard_task_ids = prepared[-1]
             kvcache_metadata = self._kvcache_metadata_from_ops(alloc_result)
-
-            onboard_task_ids = torch.ops.kvcache_manager_ops.onboard_launch_handles(
-                user_ids,
-                total_history_lengths,
-                lookup_res,
-                alloc_result[0],
-                alloc_result[2],
-            )
 
             lookup_result = self._lookup_result_from_ops(user_ids, lookup_res)
             host_lengths = None
@@ -239,12 +228,19 @@ class ExportKVCachedInferenceRankingGR(torch.nn.Module):
             kvcache_metadata.kv_seqlens = (
                 kvcache_metadata.total_history_lengths + jagged_data.num_candidates
             )
-            kvcache_metadata.kv_cache_table = (
-                torch.ops.kvcache_manager_ops.onboard_wait(
-                    onboard_task_ids,
-                    jagged_data.values,
+            block = self.dense_module._hstu_block
+            if (
+                block.config.export_mode
+                and block.config.backbone == "hstu"
+                and len(block._attention_layers) > 0
+            ):
+                kvcache_metadata.onboard_task_ids = onboard_task_ids
+            else:
+                kvcache_metadata.kv_cache_table = (
+                    torch.ops.kvcache_manager_ops.onboard_wait(
+                        onboard_task_ids, jagged_data.values
+                    )
                 )
-            )
 
             num_tokens = striped_batch.features.values().shape[0]
             jagged_data.values = self.dense_module._hstu_block.predict(

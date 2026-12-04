@@ -201,6 +201,17 @@ def _onboard_launch_handles_fake(
     return _empty_cpu((user_ids.shape[0],), dtype=torch.int64)
 
 
+def _prepare_request_fake(
+    user_ids: torch.Tensor, seqlens: torch.Tensor
+) -> list[torch.Tensor]:
+    lookup = _lookup_fake(user_ids, seqlens, user_ids)
+    allocation = _allocate_fake(user_ids, seqlens, lookup[1], lookup[5])
+    handles = _onboard_launch_handles_fake(
+        user_ids, seqlens, lookup, allocation[0], allocation[2]
+    )
+    return [*lookup, *allocation, handles]
+
+
 def _onboard_launch_fake(
     user_ids: torch.Tensor,
     seqlens: torch.Tensor,
@@ -227,6 +238,17 @@ def _onboard_wait_fake(
     return [
         _empty_cuda(_fake_cache_table_shape(), dtype=_fake_cache_dtype())
         for _ in range(_fake_num_layers())
+    ]
+
+
+def _onboard_wait_group_fake(
+    task_ids: torch.Tensor, ordering_tensor: torch.Tensor, begin: int, count: int
+) -> list[torch.Tensor]:
+    _check_1d_cpu_tensor(task_ids, "task_ids")
+    torch._check(begin >= 0 and count > 0 and begin + count <= _fake_num_layers())
+    return [
+        _empty_cuda(_fake_cache_table_shape(), dtype=_fake_cache_dtype())
+        for _ in range(count)
     ]
 
 
@@ -333,10 +355,14 @@ def register_fake_kvcache_manager_ops() -> bool:
     _register_fake("shutdown_runtime", _shutdown_runtime_fake)
     _register_fake("lookup", _lookup_fake)
     _register_fake("allocate", _allocate_fake)
+    if _has_op("prepare_request"):
+        _register_fake("prepare_request", _prepare_request_fake)
     _register_fake("onboard_launch", _onboard_launch_fake)
     if _has_op("onboard_launch_handles"):
         _register_fake("onboard_launch_handles", _onboard_launch_handles_fake)
     _register_fake("onboard_wait", _onboard_wait_fake)
+    if _has_op("onboard_wait_group"):
+        _register_fake("onboard_wait_group", _onboard_wait_group_fake)
     _register_fake("offload_launch", _offload_launch_fake)
     _register_fake("offload_reap_completed", _offload_reap_completed_fake)
     _register_fake("get_cache_tables", _get_cache_tables_fake)

@@ -22,12 +22,11 @@ For lower-level build and deployment details, see the
 The shared [runtime YAML](./kvcache_cpp_runtime.yaml) configures corelib's
 native KV-cache runtime for Python export, native C++ replay and Triton.
 
-The exported graph calls the operators in this order:
-
-1. `lookup` and `allocate`.
-2. `onboard_launch`, before embedding, so a CPU-tier restore overlaps it.
-3. `onboard_wait`, just before HSTU attention.
-4. `offload_launch` and `request_finish(logits, ticket)`, after the final logits.
+The exported HSTU graph uses `prepare_request` to look up the prefix,
+allocate GPU pages, and submit a restore before embedding. Each restore
+group waits after its first layer's projection and before that layer accesses
+the KV pages. After the final logits, the graph calls `offload_launch` and
+`request_finish(logits, ticket)`.
 
 - `offload_launch` publishes new complete history pages to the FlexKV CPU tier
   in the background. Export with `--no_offload_to_cpu` for a GPU-only cache.
@@ -40,6 +39,36 @@ The exported graph calls the operators in this order:
 
 The runtime and its tests are described in the
 [corelib README](../../../corelib/recsys_kvcache_manager/README.md#native-kv-cache-runtime).
+
+### Direct restores from the local FlexKV CPU pool
+
+This opt-in path is for a single local GPU and one importing inference process.
+It uses the raw BF16 HSTU layout with 64 KiB of K and V per layer per page.
+FlexKV pins the matched prefix and exposes a read-only mapping of its CPU pool.
+The runtime copies those pages on a separate CUDA stream. Events let each
+layer start as soon as its pages arrive. FlexKV still handles D2H publication.
+
+1. Build the native KV manager and install FlexKV from the pinned submodule.
+   Release installations must rebuild the compiled FlexKV Python modules too.
+2. Re-export the model with `HSTU_AOTI_RESTORE_GROUP_SIZE=1` for per-layer
+   waits. The default groups all layers together.
+3. Set `compact_restore: true` in the shared runtime YAML. Use a local CPU tier
+   without SSD, remote storage, or KV sharing.
+4. Set `HSTU_DIRECT_POOL_SOCKET` in FlexKV and the inference process to the
+   same unused Unix socket path in a private directory accessible to both.
+   Run both under the same UID and allow FlexKV to observe the importing
+   process through a Linux pidfd. The benchmark also sets
+   `FLEXKV_USE_CE_TRANSFER_D2H=1` for publication.
+
+The FlexKV transfer manager runs in a thread when the socket is configured.
+The importing GPU must report both CUDA host registration and explicit read-only
+host registration support. On those devices CUDA registers the full read-only
+pool. On other devices the runtime logs the fallback and uses FlexKV's worker to
+restore the matched pages through the compact protocol.
+
+After an inference process imports the pool, its replacement needs a fresh
+FlexKV endpoint. Outstanding reads prevent cache reset until the copies drain
+or the owning process exits.
 
 ---
 

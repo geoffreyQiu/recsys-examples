@@ -16,8 +16,10 @@ TORCH_LIBRARY_FRAGMENT(kvcache_manager_ops, m) {
     m.def("request_finish(Tensor output, Tensor? dependency=None) -> Tensor");
     m.def("lookup(Tensor user_ids, Tensor seqlens, Tensor ordering_tensor) -> Tensor[]");
     m.def("allocate(Tensor user_ids, Tensor seqlens, Tensor merged_cached_lengths, Tensor host_cached_lengths) -> Tensor[]");
+    m.def("prepare_request(Tensor user_ids, Tensor seqlens) -> Tensor[]");
     m.def("onboard_launch(Tensor user_ids, Tensor seqlens, Tensor[] lookup_results, Tensor kv_page_indices, Tensor kv_page_indptr) -> (Tensor, Tensor, Tensor)");
     m.def("onboard_launch_handles(Tensor user_ids, Tensor seqlens, Tensor[] lookup_results, Tensor kv_page_indices, Tensor kv_page_indptr) -> Tensor");
+    m.def("onboard_wait_group(Tensor task_ids, Tensor ordering_tensor, int begin, int count) -> Tensor[]");
     m.def("onboard_wait(Tensor task_ids, Tensor? ordering_tensor=None) -> Tensor[]");
     // Diagnostics: [publications sent, completed, failed, dropped, pending,
     // quarantined onboard transfers, rollbacks, completion rows dropped,
@@ -203,6 +205,17 @@ at::Tensor onboard_launch_handles_impl(
     return launch_onboard(user_ids, seqlens, lookup_results, kv_page_indices, kv_page_indptr, nullptr);
 }
 
+std::vector<at::Tensor> prepare_request_impl(at::Tensor user_ids, at::Tensor seqlens) {
+    // Issue the GET before returning the lookup metadata used by the embedding
+    // path. Separate operators allow AOTI to delay the launch until its wait.
+    auto lookup = lookup_impl(user_ids, seqlens, user_ids);
+    auto allocation = allocate_impl(user_ids, seqlens, lookup[1], lookup[5]);
+    auto handles = launch_onboard(user_ids, seqlens, lookup, allocation[0], allocation[2], nullptr);
+    lookup.insert(lookup.end(), allocation.begin(), allocation.end());
+    lookup.push_back(std::move(handles));
+    return lookup;
+}
+
 std::vector<at::Tensor> onboard_wait_impl(
     at::Tensor task_ids,
     c10::optional<at::Tensor> ordering_tensor
@@ -220,6 +233,17 @@ std::vector<at::Tensor> onboard_wait_impl(
     auto result = runtime->get_kvcache_tables();
     log_message("onboard_wait exit cache_tables=" + std::to_string(result.size()));
     return result;
+}
+
+std::vector<at::Tensor> onboard_wait_group_impl(at::Tensor handles, at::Tensor ordering,
+                                                int64_t begin, int64_t count) {
+    auto runtime = KVCacheRuntimeContext::instance().manager();
+    auto tables = runtime->get_kvcache_tables();
+    const auto layers = static_cast<int64_t>(tables.size());
+    TORCH_CHECK(begin >= 0 && begin < layers && count > 0 && count <= layers - begin,
+                "Invalid onboard layer group");
+    runtime->onboard_wait_layers(handles, begin, count);
+    return {tables.begin() + begin, tables.begin() + begin + count};
 }
 
 at::Tensor runtime_stats_impl(at::Tensor anchor) {
@@ -330,9 +354,11 @@ TORCH_LIBRARY_IMPL(kvcache_manager_ops, CUDA, m) {
     m.impl("shutdown_runtime", &kvcache_manager::shutdown_runtime_impl);
     m.impl("request_finish", &kvcache_manager::request_finish_impl);
     m.impl("lookup", &kvcache_manager::lookup_impl);
+    m.impl("prepare_request", &kvcache_manager::prepare_request_impl);
     m.impl("allocate", &kvcache_manager::allocate_impl);
     m.impl("onboard_launch", &kvcache_manager::onboard_launch_impl);
     m.impl("onboard_launch_handles", &kvcache_manager::onboard_launch_handles_impl);
+    m.impl("onboard_wait_group", &kvcache_manager::onboard_wait_group_impl);
     m.impl("onboard_wait", &kvcache_manager::onboard_wait_impl);
     m.impl("runtime_stats", &kvcache_manager::runtime_stats_impl);
     m.impl("offload_launch", &kvcache_manager::offload_launch_impl);
@@ -344,6 +370,7 @@ TORCH_LIBRARY_IMPL(kvcache_manager_ops, CUDA, m) {
 }
 
 TORCH_LIBRARY_IMPL(kvcache_manager_ops, CPU, m) {
+    m.impl("prepare_request", &kvcache_manager::prepare_request_impl);
     m.impl("init_kvcache", &kvcache_manager::init_kvcache);
     m.impl("shutdown_runtime", &kvcache_manager::shutdown_runtime_impl);
     m.impl("request_finish", &kvcache_manager::request_finish_impl);
@@ -351,6 +378,7 @@ TORCH_LIBRARY_IMPL(kvcache_manager_ops, CPU, m) {
     m.impl("allocate", &kvcache_manager::allocate_impl);
     m.impl("onboard_launch", &kvcache_manager::onboard_launch_impl);
     m.impl("onboard_launch_handles", &kvcache_manager::onboard_launch_handles_impl);
+    m.impl("onboard_wait_group", &kvcache_manager::onboard_wait_group_impl);
     m.impl("onboard_wait", &kvcache_manager::onboard_wait_impl);
     m.impl("runtime_stats", &kvcache_manager::runtime_stats_impl);
     m.impl("offload_launch", &kvcache_manager::offload_launch_impl);
