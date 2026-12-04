@@ -438,10 +438,18 @@ def export_inference_gr_ranking(
 
         # get dynamic shapes (now keyed on the plain tensor inputs)
         sc = ShapesCollection()
-        dim_batch = Dim("batch_size", min=1, max=8)
+        max_export_batch_size = 8
+        dim_batch = Dim("batch_size", min=1, max=max_export_batch_size)
 
         num_features = len(batch.features.keys())
-        sc[example_values] = {0: Dim("tokens", min=1, max=40000)}
+        # The flattened input contains both item and action IDs for candidates.
+        # Keep the previously supported input range for smaller configurations.
+        max_values = max(
+            40000,
+            max_export_batch_size
+            * (total_max_seqlen + dataset_args.max_num_candidates),
+        )
+        sc[example_values] = {0: Dim("tokens", min=1, max=max_values)}
         sc[example_lengths] = {0: dim_batch * num_features}
         sc[example_num_candidates] = {0: dim_batch}
         dynamic_shapes = sc.dynamic_shapes(export_model, example_inputs)
