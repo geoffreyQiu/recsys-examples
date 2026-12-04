@@ -23,6 +23,7 @@ prerequisite is missing.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import gc
 import json
 import os
@@ -45,6 +46,7 @@ PAGES = 12
 # Scenario name -> (failure injection, extra runtime YAML entries).
 SCENARIOS = {
     "lifecycle": ("", {}),
+    "mapped_cpu_restore": ("", {"compact_restore": "true"}),
     "onboard_failure": ("onboard_fail=1", {}),
     "onboard_stall": ("onboard_stall=1", {}),
     "host_loss": ("", {"flexkv_rpc_timeout_ms": 2000}),
@@ -76,26 +78,27 @@ SCENARIOS = {
 ) = range(11)
 
 
-def start_server(directory: Path, extra: dict):
+def start_server(directory: Path, extra: dict, dimensions, cpu_blocks):
     os.environ["FLEXKV_ENABLE_MPS"] = "0"
     os.environ["FLEXKV_SERVER_CLIENT_MODE"] = "1"
     os.environ.setdefault("FLEXKV_LOG_LEVEL", "WARNING")
     from flexkv.common.config import CacheConfig, ModelConfig
     from flexkv.server.server import KVServer
 
+    heads, dim = dimensions
     model = ModelConfig(
         num_layers=LAYERS,
-        num_kv_heads=HEADS,
-        head_size=DIM,
+        num_kv_heads=heads,
+        head_size=dim,
         dtype=torch.bfloat16,
         tp_size=1,
         dp_size=1,
     )
     cache = CacheConfig(
         tokens_per_block=PAGE,
-        num_cpu_blocks=1024,
+        num_cpu_blocks=cpu_blocks,
         num_tmp_cpu_blocks=16,
-        num_local_blocks=1024,
+        num_local_blocks=cpu_blocks,
         enable_ssd=False,
         enable_p2p_cpu=False,
         enable_p2p_ssd=False,
@@ -106,8 +109,8 @@ def start_server(directory: Path, extra: dict):
         "server_recv_port": receive,
         "gpu_register_port": register,
         "num_layers": LAYERS,
-        "num_kv_heads": HEADS,
-        "head_size": DIM,
+        "num_kv_heads": heads,
+        "head_size": dim,
         "tokens_per_page": PAGE,
         "tokens_per_chunk": PAGE,
         "num_primary_cache_pages": PAGES,
@@ -136,7 +139,8 @@ def start_server(directory: Path, extra: dict):
 
 
 class Fixture:
-    def __init__(self):
+    def __init__(self, dimensions):
+        self.heads, self.dim = dimensions
         self.ops = torch.ops.kvcache_manager_ops
         self.anchor = torch.empty(0, dtype=torch.int64)
         self.ops.init_kvcache(self.anchor)
@@ -178,15 +182,14 @@ class Fixture:
         positions = torch.arange(int(request[1][row]), device="cuda")
         return pages[positions // PAGE], positions % PAGE
 
-    @staticmethod
-    def expected(uid, length, layer):
+    def expected(self, uid, length, layer):
         # BF16 values that vary with user, layer, token, K/V and channel.
         token = torch.arange(length, device="cuda").remainder(7).view(-1, 1, 1, 1)
         kind = torch.arange(2, device="cuda").view(1, 2, 1, 1)
-        channel = torch.arange(DIM, device="cuda").remainder(4).view(1, 1, 1, -1)
+        channel = torch.arange(self.dim, device="cuda").remainder(4).view(1, 1, 1, -1)
         return (
             ((uid % 8) * 16 + layer * 4 + token + kind + channel / 4)
-            .expand(length, 2, HEADS, DIM)
+            .expand(length, 2, self.heads, self.dim)
             .to(torch.bfloat16)
         )
 
@@ -742,6 +745,52 @@ def concurrency(f):
     return checks
 
 
+@torch.inference_mode()
+def mapped_cpu_restore(f):
+    # Publish two complete pages per user through the real FlexKV worker.
+    source = f.serve([11, 22], [64, 64])
+    handles, rows = f.publish(source)
+    assert all(handle >= 0 for handle in handles.tolist()), handles
+    assert sorted(row[0] for row in rows.tolist()) == [11, 22], rows
+    assert f.stats()[COMPLETED] == 2 and f.stats()[FAILED] == 0
+
+    # Make a missing restore observable even if the allocator reuses user 11's
+    # original GPU pages. The CPU copy is already published and remains intact.
+    pages, positions = f.coordinates(source, 0)
+    for table in source[4]:
+        table[pages, :, positions, :, :] = 0
+    torch.cuda.synchronize()
+    f.evict([11])
+
+    ids = torch.tensor([22, 11, 33], dtype=torch.int64)
+    lengths = torch.tensor([64, 79, 32], dtype=torch.int64)
+    prepared = f.ops.prepare_request(ids, lengths)
+    assert prepared[1].tolist() == [64, 64, 0]  # GPU hit, CPU prefix, miss
+    assert prepared[5].tolist() == [0, 64, 0]
+    # CUDA driver attributes from cuda.h: HOST_REGISTER_SUPPORTED (99) and
+    # READ_ONLY_HOST_REGISTER_SUPPORTED (113). A batch with a matched prefix
+    # uses either a local copy (no worker task) or one merged worker task.
+    driver = ctypes.CDLL("libcuda.so.1")
+    capabilities = []
+    for attribute in (99, 113):
+        supported = ctypes.c_int()
+        assert driver.cuDeviceGetAttribute(ctypes.byref(supported), attribute, 0) == 0
+        capabilities.append(supported.value)
+    handles = prepared[-1].tolist()
+    if all(capabilities):
+        assert handles == [-1, -1, -1], handles
+        path = "mapped_cpu_restore"
+    else:
+        assert handles[0] >= 0 and handles[1:] == [-1, -1], handles
+        path = "worker_cpu_restore"
+    (last,) = f.ops.onboard_wait_group(prepared[-1], f.anchor, 1, 1)
+    (first,) = f.ops.onboard_wait_group(prepared[-1], f.anchor, 0, 1)
+    request = (ids, lengths, prepared[:7], prepared[7:-1], [first, last])
+    f.fill_missing(request)
+    f.check(request)  # bit-exact K and V for every user, token and layer
+    return ["mixed_gpu_cpu_miss", "partial_cpu_prefix_and_suffix", path]
+
+
 def run_scenario(args):
     os.environ.pop("KVCACHE_MANAGER_OPS_LIB_DIR", None)
     os.environ["KVCACHE_MANAGER_OPS_LIB"] = str(args.library.resolve())
@@ -755,8 +804,18 @@ def run_scenario(args):
     server = f = None
     try:
         with tempfile.TemporaryDirectory(prefix="recsys-kv-") as directory:
-            server = start_server(Path(directory), extra)
-            f = Fixture()
+            dimensions = (HEADS, DIM)
+            cpu_blocks = 1024
+            if args.scenario == "mapped_cpu_restore":
+                # The local restore supports 64 KiB of packed BF16 K/V per layer/page.
+                dimensions = (4, 128)
+                cpu_blocks = 32
+                os.environ["HSTU_DIRECT_POOL_SOCKET"] = str(
+                    Path(directory) / "pool.sock"
+                )
+                os.environ["FLEXKV_USE_CE_TRANSFER_D2H"] = "1"
+            server = start_server(Path(directory), extra, dimensions, cpu_blocks)
+            f = Fixture(dimensions)
             if args.scenario.startswith("host_loss"):
                 result["checks"] += globals()[args.scenario](f, server)
                 server = None
