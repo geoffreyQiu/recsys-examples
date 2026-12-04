@@ -39,6 +39,7 @@ public:
         std::vector<at::Tensor>* slot_mappings
     ) = 0;
     virtual void onboard_kvcache_wait(at::Tensor task_ids) = 0;
+    virtual void onboard_wait_layers(at::Tensor task_ids, int begin, int count) = 0;
     virtual at::Tensor offload_kvcache_launch(
         at::Tensor user_ids,
         at::Tensor seqlens,

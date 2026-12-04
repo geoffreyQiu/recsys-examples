@@ -1,4 +1,5 @@
 #include "export_kvcache_runtime.h"
+#include "hstu_mapped_cpu.h"
 #include "kvcache_runtime_config.h"
 
 #include <ATen/ATen.h>
@@ -132,6 +133,8 @@ ExportKVCacheRuntime::ExportKVCacheRuntime() {
 
     auto& o = options_;
     o.batch_lookup = get_config_bool_or(config, "batch_lookup", true);
+    o.compact_restore = get_config_bool_or(config, "compact_restore", false)
+                        && max_sequence_length <= (1 << 20) && tokens_per_page <= 65536;
     const auto policy = get_config_string_or(config, "host_kvstorage_fail_policy", "fail_open");
     TORCH_CHECK(policy == "fail_open" || policy == "fail_close" || policy == "fail_closed",
                 "host_kvstorage_fail_policy must be fail_open or fail_close, got '", policy, "'");
@@ -142,6 +145,14 @@ ExportKVCacheRuntime::ExportKVCacheRuntime() {
         !get_config_bool_or(config, "enable_p2p_cpu", false) &&
         !get_config_bool_or(config, "enable_p2p_ssd", false) &&
         !get_config_bool_or(config, "enable_3rd_remote", false);
+    const char* pool_socket = std::getenv("HSTU_DIRECT_POOL_SOCKET");
+    const bool direct_restore = pool_socket && *pool_socket;
+    if (direct_restore) {
+        TORCH_CHECK(o.compact_restore && local_host_tier,
+                    "Mapped CPU restore needs local compact FlexKV");
+        TORCH_CHECK(cache_dtype == at::kBFloat16,
+                    "Mapped CPU restore requires a BF16 GPU KV cache");
+    }
     o.host_lookup_filter = get_config_bool_or(config, "host_lookup_filter", local_host_tier);
     o.host_lookup_filter_size =
         std::max<int64_t>(1024, get_config_int_or(config, "host_lookup_filter_size", o.host_lookup_filter_size));
@@ -219,6 +230,25 @@ ExportKVCacheRuntime::ExportKVCacheRuntime() {
                     "registration: restart it before retrying.");
     }
 
+    if (direct_restore) {
+        int host_register = 0;
+        int read_only_register = 0;
+        C10_CUDA_CHECK(cudaDeviceGetAttribute(&host_register, cudaDevAttrHostRegisterSupported,
+                                              device_index_));
+        C10_CUDA_CHECK(cudaDeviceGetAttribute(&read_only_register,
+                                              cudaDevAttrHostRegisterReadOnlySupported, device_index_));
+        // Accept ownership of the shared pool only when this device can
+        // register it with explicit read-only access. Otherwise compact
+        // matches and page launches continue through the FlexKV worker.
+        if (host_register && read_only_register) {
+            mapped_host_ = std::make_unique<MappedHostPool>(pool_socket, num_layers_);
+            restore_stream_ = c10::cuda::getStreamFromPool(false, device_index_);
+        } else {
+            warn("CUDA device " + std::to_string(device_index_) +
+                 " lacks read-only host registration; using the FlexKV worker for CPU restores");
+        }
+    }
+
     lookup_token_index_ = at::arange(
         0, max_sequence_length, at::TensorOptions().dtype(at::kLong).device(at::kCPU));
     if (const char* faults = std::getenv("KVCACHE_MANAGER_FAULTS")) {
@@ -248,6 +278,7 @@ ExportKVCacheRuntime::~ExportKVCacheRuntime() {
             if (!quarantine_.empty() || !onboards_.empty()) retain_for_process(cache_tensor_);
         }
     }
+    if (mapped_host_ && restore_stream_) mapped_host_->finish(*restore_stream_);
     if (flexkv_client_) {
         try {
             std::lock_guard<std::mutex> rpc(rpc_mu_);
@@ -378,6 +409,20 @@ void ExportKVCacheRuntime::acquire_users_locked(std::unique_lock<std::mutex>& lo
 
 void ExportKVCacheRuntime::end_request_locked(Request& request, bool commit) {
     if (!request.open) return;
+    if (request.restore_ready) {
+        // A consumer can fail or disappear before reaching its first KV read.
+        // All copy writes must terminate before recycling either side.
+        try {
+            request.restore_ready->synchronize();
+        } catch (...) {
+            abandon_local_device_locked();
+            throw;
+        }
+        request.restore_ready.reset();
+    }
+    cancel_matches_locked(request.leased_matches);
+    request.cpu_pages.clear();
+    request.layer_ready.clear();
     // The users are released even if CUDA fails below; the error is rethrown.
     std::exception_ptr failure;
     try {
@@ -483,6 +528,18 @@ void ExportKVCacheRuntime::rollback_locked(Request& request) {
         gpu_kvcache_->truncate(row.uid, keep);
     }
     note_freed_users_locked();
+}
+
+void ExportKVCacheRuntime::abandon_local_device_locked() {
+    // The GPU failed while DMA might still be reading or writing. Stop this
+    // runtime and retain both allocations; only verified process death may
+    // retire the remote leases. A standalone request failure with a drained
+    // stream still follows the ordinary rollback path.
+    if (!closing_ || !host_disabled_) retain_for_process(cache_tensor_);
+    mapped_host_->retain_on_device_error();
+    host_disabled_ = true;
+    closing_ = true;
+    state_cv_.notify_all();
 }
 
 void ExportKVCacheRuntime::cancel_matches_locked(std::unordered_set<int64_t>& matches) {
@@ -669,11 +726,15 @@ ExportKVCacheRuntime::lookup_kvcache(at::Tensor user_ids, at::Tensor seqlens) {
             // The round trip runs without mu_: this request holds its users,
             // so nothing else changes their cache state meanwhile.
             std::vector<std::pair<int64_t, at::Tensor>> matches;
+            std::vector<std::pair<int64_t, int64_t>> prefixes;
             std::exception_ptr failure;
             lock.unlock();
             try {
                 std::lock_guard<std::mutex> rpc(rpc_mu_);
-                if (options_.batch_lookup && remote_rows.size() > 1) {
+                if (options_.compact_restore) {
+                    prefixes = flexkv_client_->match_position_ranges(tokens, namespaces,
+                        mapped_host_ ? &request.cpu_pages : nullptr, mapped_host_ ? mapped_host_->cookie() : 0);
+                } else if (options_.batch_lookup && remote_rows.size() > 1) {
                     matches = flexkv_client_->get_match_batch(tokens, num_layers_, namespaces);
                 } else {
                     for (size_t i = 0; i < remote_rows.size(); ++i)
@@ -697,17 +758,21 @@ ExportKVCacheRuntime::lookup_kvcache(at::Tensor user_ids, at::Tensor seqlens) {
                 matches.clear();
             }
             std::unordered_set<int64_t> empty_matches;
-            for (size_t i = 0; i < matches.size(); ++i) {
+            if (failure || host_disabled_) prefixes.clear();
+            for (const auto& match : matches) {
+                prefixes.emplace_back(match.first, matched_length(match.second));
+            }
+            for (size_t i = 0; i < prefixes.size(); ++i) {
                 const auto row = remote_rows[i];
-                const int cached = matched_length(matches[i].second);
+                const auto [task, cached] = prefixes[i];
                 if (cached == 0) {
                     // A miss still creates a server record; cancel releases it.
-                    empty_matches.insert(matches[i].first);
+                    empty_matches.insert(task);
                     continue;
                 }
-                task_ptr[row] = matches[i].first;
+                task_ptr[row] = task;
                 host_ptr[row] = cached;
-                request.matches.insert(matches[i].first);
+                request.matches.insert(task);
                 remember_published_locked(ids[row]);
             }
             cancel_matches_locked(empty_matches);
@@ -1010,6 +1075,9 @@ at::Tensor ExportKVCacheRuntime::onboard_kvcache_launch(
         std::vector<int64_t> launch_tasks;
         std::vector<at::Tensor> launch_slots;
         std::vector<int64_t> launch_uids;
+        // Legacy callers still receive their full token slot mappings.
+        const bool page_mode = options_.compact_restore && !slot_mappings &&
+            std::all_of(host, host + batch_size, [this](int length) { return length % page_size_ == 0; });
         for (int64_t row = 0; row < batch_size; ++row) {
             if (full_gpu_hit) {
                 if (slot_mappings) slot_mappings->push_back(cpu_tensor(0, at::kLong));
@@ -1021,22 +1089,68 @@ at::Tensor ExportKVCacheRuntime::onboard_kvcache_launch(
 
             // Full mappings are optional. A FlexKV GET only needs the CPU-tier prefix.
             const int64_t mapping_length = slot_mappings ? lengths[row] : host[row];
-            auto slots = slot_mapping_locked(ids[row], mapping_length);
-            auto mapping = cpu_tensor(mapping_length, at::kLong);
-            std::copy(slots.begin(), slots.end(), mapping.data_ptr<int64_t>());
+            at::Tensor mapping;
+            if (page_mode) {
+                const auto& pages = gpu_kvcache_->_uid_to_page_id.at(ids[row]);
+                const auto count = mapping_length / page_size_;
+                TORCH_CHECK(gpu_kvcache_->_uid_to_paged_cache_startpos.at(ids[row]) == 0 &&
+                            count <= static_cast<int64_t>(pages.size()),
+                            "FlexKV restore exceeds the allocated pages");
+                mapping = cpu_tensor(count, at::kLong);
+                std::copy_n(pages.begin(), count, mapping.data_ptr<int64_t>());
+            } else {
+                auto slots = slot_mapping_locked(ids[row], mapping_length);
+                mapping = cpu_tensor(mapping_length, at::kLong);
+                std::copy(slots.begin(), slots.end(), mapping.data_ptr<int64_t>());
+            }
             if (needs_onboard) {
                 TORCH_CHECK(!host_disabled_ && tasks[row] >= 0 && request.matches.count(tasks[row]),
                             "KV-cache onboarding of user ", ids[row], " needs the FlexKV CPU tier, "
                             "which is unavailable", host_disabled_ ? ": " + host_error_ : std::string());
                 launch_tasks.push_back(tasks[row]);
-                launch_slots.push_back(mapping.slice(0, 0, host[row]));
+                launch_slots.push_back(page_mode ? mapping : mapping.slice(0, 0, host[row]));
                 launch_uids.push_back(ids[row]);
             }
             if (slot_mappings) slot_mappings->push_back(std::move(mapping));
         }
 
         auto handles = at::full({batch_size}, -1, at::TensorOptions().dtype(at::kLong));
-        if (!launch_tasks.empty()) {
+        const bool direct = mapped_host_ && page_mode && !launch_tasks.empty() &&
+            std::all_of(launch_tasks.begin(), launch_tasks.end(), [&](int64_t id) {
+                return request.cpu_pages.count(id) != 0;
+            });
+        if (direct) {
+            TORCH_CHECK(!host_disabled_, "Mapped FlexKV CPU pool is unavailable");
+            const auto stream = *restore_stream_;
+            if (request.pages_ready_recorded) request.pages_ready.block(stream);
+            request.restore_ready = std::make_unique<at::cuda::CUDAEvent>();
+            try {
+                size_t page_count = 0;
+                request.layer_ready.resize(num_layers_);
+                for (int layer = 0; layer < num_layers_; ++layer) {
+                    for (size_t i = 0; i < launch_tasks.size(); ++i) {
+                        const auto& pages = request.cpu_pages.at(launch_tasks[i]);
+                        mapped_host_->copy(pages, launch_slots[i], cache_tensor_, stream, layer, layer + 1);
+                        if (layer == 0) page_count += pages.size();
+                    }
+                    request.layer_ready[layer].record(stream);
+                }
+                request.restore_ready->record(stream);
+                if (std::getenv("HSTU_TRACE_LOCAL_RESTORE"))
+                    std::cerr << "HSTU_LEASE_H2D " << page_count << " " << num_layers_ << std::endl;
+            } catch (...) {
+                if (cudaStreamSynchronize(stream.stream()) != cudaSuccess) {
+                    abandon_local_device_locked();
+                    throw;
+                }
+                request.restore_ready.reset();
+                throw;
+            }
+            for (const auto id : launch_tasks) {
+                request.matches.erase(id);
+                request.leased_matches.insert(id);
+            }
+        } else if (!launch_tasks.empty()) {
             // FlexKV writes from another process without stream order: every
             // earlier user of the recycled pages must have finished.
             if (request.pages_ready_recorded) {
@@ -1050,7 +1164,8 @@ at::Tensor ExportKVCacheRuntime::onboard_kvcache_launch(
             std::vector<int64_t> launched;
             try {
                 std::lock_guard<std::mutex> rpc(rpc_mu_);
-                launched = flexkv_client_->launch_tasks(launch_tasks, launch_slots, /*as_batch=*/true);
+                launched = flexkv_client_->launch_tasks(launch_tasks, launch_slots, /*as_batch=*/true,
+                                                        page_mode ? page_size_ : 0);
             } catch (const std::exception& error) {
                 disable_host_tier_locked(error.what());
                 throw;
@@ -1074,6 +1189,24 @@ at::Tensor ExportKVCacheRuntime::onboard_kvcache_launch(
     }
 }
 
+void ExportKVCacheRuntime::onboard_wait_layers(at::Tensor handles, int begin, int count) {
+    std::unique_lock<std::mutex> lock(mu_);
+    check_open();
+    Request& request = request_for_operator_locked("onboard_wait_layers");
+    OperatorScope scope(lock, request);
+    if (!request.layer_ready.empty()) {
+        request.layer_ready.at(begin + count - 1).block(at::cuda::getCurrentCUDAStream(device_index_));
+        return;
+    }
+    if (request.onboards.empty()) return;
+    // The FlexKV worker restores all layers together. Its first consumer can
+    // ask for any layer group, and every outstanding GET must finish first.
+    lock.unlock();
+    onboard_kvcache_wait(handles);
+    lock.lock();
+    TORCH_CHECK(request.onboards.empty(), "Grouped wait omitted an outstanding onboard handle");
+}
+
 void ExportKVCacheRuntime::onboard_kvcache_wait(at::Tensor task_ids) {
     check_cpu_long(task_ids, "task_ids");
     const auto* handles = task_ids.data_ptr<int64_t>();
@@ -1082,6 +1215,8 @@ void ExportKVCacheRuntime::onboard_kvcache_wait(at::Tensor task_ids) {
     std::unique_lock<std::mutex> lock(mu_);
     check_open();
     if (!launched) {
+        if (auto* local = find_request_locked(); local && local->open && local->restore_ready)
+            local->restore_ready->block(at::cuda::getCurrentCUDAStream(device_index_));
         // Nothing to wait for. A revoked request still fails here, before the
         // model writes its pages; a live one stamps its activity.
         auto* current = find_request_locked();
@@ -1104,6 +1239,9 @@ void ExportKVCacheRuntime::onboard_kvcache_wait(at::Tensor task_ids) {
                         "KV-cache onboarding failed: the FlexKV connection failed: ", host_error_);
             TORCH_CHECK(found != onboards_.end(), "unknown or already finished onboard handle ",
                         handle);
+            TORCH_CHECK(std::find(request.onboards.begin(), request.onboards.end(), handle) !=
+                            request.onboards.end(),
+                        "onboard handle does not belong to this request: ", handle);
             const auto onboard = found->second;
             std::string failure;
             bool done = false;
@@ -1554,6 +1692,7 @@ void ExportKVCacheRuntime::disable_host_tier_locked(const std::string& reason) {
     // The FlexKV protocol cannot resynchronize after a timeout or an
     // unexpected reply: this runtime never uses the CPU tier again.
     host_disabled_ = true;
+    if (mapped_host_ && restore_stream_) mapped_host_->finish(*restore_stream_);
     host_error_ = reason;
     warn("FlexKV host tier disabled: " + reason);
     // Published prefixes cannot be restored any more: evict whole users
@@ -1579,9 +1718,10 @@ void ExportKVCacheRuntime::disable_host_tier_locked(const std::string& reason) {
     inflight_.clear();
     // Match records can be neither launched nor cancelled any more, and
     // onboarding transfers may still write their pages: keep them quarantined.
+    // Retain outstanding IDs until the request observes the failed restore
+    // or rolls back. A grouped wait must never expose quarantined pages.
     for (auto& entry : requests_) {
         entry.second->matches.clear();
-        entry.second->onboards.clear();
     }
     for (auto& entry : onboards_) quarantine_onboard_locked(entry.second);
     onboards_.clear();

@@ -28,6 +28,7 @@ namespace kvcache_manager {
 struct KVCacheRuntimeOptions {
     // Pipelined get_match for rows that miss the GPU cache.
     bool batch_lookup = true;
+    bool compact_restore = false;
     // host_kvstorage_fail_policy: fail_open keeps serving from the GPU cache
     // (CPU tier treated as a miss) after a FlexKV connection failure.
     bool fail_open = true;
@@ -69,6 +70,8 @@ struct KVCacheRuntimeOptions {
 // Locking: mu_ guards all cache, request and transfer state; rpc_mu_ guards
 // the FlexKV connection and may be taken while holding mu_, never the reverse.
 // get_match, onboard waits, reaping and host waits on CUDA events release mu_.
+class MappedHostPool;
+
 class ExportKVCacheRuntime final : public IKVCacheRuntime {
 public:
     ExportKVCacheRuntime();
@@ -95,6 +98,7 @@ public:
         at::Tensor kv_page_indptr,
         std::vector<at::Tensor>* slot_mappings) override;
     void onboard_kvcache_wait(at::Tensor task_ids) override;
+    void onboard_wait_layers(at::Tensor task_ids, int begin, int count) override;
     at::Tensor offload_kvcache_launch(
         at::Tensor user_ids,
         at::Tensor seqlens,
@@ -176,6 +180,10 @@ private:
         // its new pages wait for it on the host.
         at::cuda::CUDAEvent pages_ready;
         bool pages_ready_recorded = false;
+        std::unordered_map<int64_t, std::vector<int64_t>> cpu_pages;
+        std::unordered_set<int64_t> leased_matches;
+        std::unique_ptr<at::cuda::CUDAEvent> restore_ready;
+        std::vector<at::cuda::CUDAEvent> layer_ready;
         // Set while allocate waits for pages: the batch it needs.
         bool waiting_for_capacity = false;
         const int64_t* wait_uids = nullptr;
@@ -208,6 +216,7 @@ private:
     void settle_revoked_locked(Request& request);
     bool reclaimable_locked(const Request& request, Clock::time_point now) const;
     void rollback_locked(Request& request);
+    void abandon_local_device_locked();
     void cancel_matches_locked(std::unordered_set<int64_t>& matches);
     void check_lengths(const int64_t* lengths, int64_t batch) const;
     void drop_stale_copies_locked(std::unique_lock<std::mutex>& lock, const int64_t* ids,
@@ -277,6 +286,8 @@ private:
     bool host_disabled_ = false;
     std::string host_error_;
 
+    std::unique_ptr<MappedHostPool> mapped_host_;
+    std::optional<c10::cuda::CUDAStream> restore_stream_;
     at::Tensor cache_tensor_;
     std::vector<at::Tensor> cache_tables_;
     at::Tensor lookup_token_index_;  // token ids 0..max_sequence_length-1
