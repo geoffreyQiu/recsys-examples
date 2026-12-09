@@ -39,7 +39,7 @@ class VerbsKV {
   // the worker, which polls at once; post_rest() then posts the remaining layers from the calling thread (after the
   // caller has launched the request's graph). Without inline posting the worker posts everything as before.
   void post_reads_tiled(const int64_t* segs, const int* layer_ptr, int n_layers, uint32_t seq, int64_t tile_bytes,
-                        int first_layers = 0);
+                        int first_layers = 0, int progress_slot = 0);
   void post_rest();
   // segs: host array of 4 x int64 {remote offset, local offset, bytes, tag}; layer_ptr: [n_layers + 1]
   void post_reads(const int64_t* segs, const int* layer_ptr, int n_layers, uint32_t seq);

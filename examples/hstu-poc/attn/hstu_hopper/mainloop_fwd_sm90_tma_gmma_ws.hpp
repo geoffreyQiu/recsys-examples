@@ -506,7 +506,14 @@ struct CollectiveMainloopFwd {
     // mode 4 (CPU verbs, direct): *kv_ready is the worker's 64-bit progress word (seq << 32 | steps) in host-mapped
     // memory, read over PCIe with system-scope acquire; no relay kernel, no per-request reset
     // mode 5 (raw GDAKI, post kernel outside the graph): the same 64-bit seq-tagged word in device memory (gpu scope)
-    const uint32_t kv_want = (kv_tile_mode == 4 || kv_tile_mode == 5) ? *mainloop_params.kv_seq : 0u;
+    // Mode 7: a replay describes consecutive FIFO ring slots and request tags.
+    // Its 64-bit descriptor is written on the compute stream before graph launch.
+    const uint64_t batch_desc = kv_tile_mode == 7
+        ? *reinterpret_cast<const uint64_t*>(mainloop_params.kv_seq) : 0;
+    const uint32_t kv_want = kv_tile_mode == 7 ? static_cast<uint32_t>(batch_desc) + bidb
+        : (kv_tile_mode == 4 || kv_tile_mode == 5) ? *mainloop_params.kv_seq : 0u;
+    const int slot_stride = (mainloop_params.kv_wait_mode >> 24) & 0x7f;
+    const int progress_offset = kv_tile_mode == 7 ? ((batch_desc >> 32) + bidb) * slot_stride : 0;
     auto tile_wait = [&](int nb) {
       // mode 6 (raw GDAKI single stream, no publisher): the producer checks the NIC's completion entries itself.
       // kv_ready: this layer's watch words [steps][nqp] (uint64, written by the request's post kernel, which completed
@@ -570,7 +577,7 @@ struct CollectiveMainloopFwd {
           }
         }
       }
-      if (kv_tile_mode == 4) {
+      if (kv_tile_mode == 4 || kv_tile_mode == 7) {
         const int start = nb * static_cast<int>(get<1>(TileShape_MNK{}));
         if (start < kv_hist_len) {
           const int need = (kv_hist_len - start + kv_tile_rows - 1) / kv_tile_rows;
@@ -580,7 +587,7 @@ struct CollectiveMainloopFwd {
             int spins = 0;
             do {
               asm volatile("ld.acquire.sys.global.u64 %0, [%1];" : "=l"(p)
-                           : "l"(reinterpret_cast<const unsigned long long*>(mainloop_params.kv_ready)) : "memory");
+                           : "l"(reinterpret_cast<const unsigned long long*>(mainloop_params.kv_ready) + progress_offset) : "memory");
               got = (uint32_t)(p >> 32) == kv_want ? (int)(p & 0xffffffffull) : 0;
               ++spins;
             } while (got < need);

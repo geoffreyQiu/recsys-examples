@@ -48,6 +48,7 @@ struct Job {
   // tiled reads (per-tile waits): every segment split into chunks of tile_bytes posted from its END backwards (the
   // attention consumes key blocks last-to-first); step k of a layer = chunk k of every segment of the layer
   int64_t tile_bytes = 0;
+  int progress_slot = 0;  // GPU progress words are laid out [slot][layer].
   std::vector<std::vector<int>> step_cnt;
   std::vector<int> n_steps;
 };
@@ -261,7 +262,7 @@ static void poll_tiled(VerbsImpl* p, Job& j) {
           // order: seq, the high DW, never shows ahead of its steps), then sfence to push it out at once instead of
           // at the next serializing event
           std::atomic_thread_fence(std::memory_order_release);
-          p->prog_gdr[l] = w;
+          p->prog_gdr[j.progress_slot * j.n_layers + l] = w;
           _mm_sfence();
         }
         // the host word too (off the critical path once the GPU word is out): relay and direct sources on this
@@ -710,7 +711,9 @@ void VerbsKV::post_reads(const int64_t* segs, const int* layer_ptr, int n_layers
 }
 
 void VerbsKV::post_reads_tiled(const int64_t* segs, const int* layer_ptr, int n_layers, uint32_t seq,
-                               int64_t tile_bytes, int first_layers) {
+                               int64_t tile_bytes, int first_layers, int progress_slot) {
+  if (progress_slot < 0 || (static_cast<int64_t>(progress_slot) + 1) * n_layers > 65536 / sizeof(uint64_t))
+    throw std::runtime_error("verbs: slot progress exceeds the GDRCopy page");
   if (n_layers > p_->max_layers) throw std::runtime_error("verbs: too many layers");
   if (p_->pend.active) throw std::runtime_error("verbs: post_rest() of the previous split request missing");
   Job j;
@@ -719,6 +722,7 @@ void VerbsKV::post_reads_tiled(const int64_t* segs, const int* layer_ptr, int n_
   j.segs.assign(segs, segs + 4 * (size_t)layer_ptr[n_layers]);
   j.seq = seq;
   j.tile_bytes = tile_bytes;
+  j.progress_slot = progress_slot;
   if (p_->inline_post && p_->done.load() == p_->submitted) {
     if (first_layers > 0 && first_layers < n_layers) {
       // split: post the first layers now, the rest in post_rest() after the caller launched the graph

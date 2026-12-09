@@ -211,14 +211,14 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
       .def("progress_gdr_ptr", &VerbsKV::progress_gdr_device_ptr)
       .def("post_reads_tiled",
            [](VerbsKV& v, torch::Tensor segs, torch::Tensor layer_ptr, uint32_t seq, int64_t tile_bytes,
-              int first_layers) {
+              int first_layers, int progress_slot) {
              TORCH_CHECK(!segs.is_cuda() && segs.scalar_type() == torch::kInt64 && segs.is_contiguous(), "segs cpu int64");
              TORCH_CHECK(!layer_ptr.is_cuda() && layer_ptr.scalar_type() == torch::kInt32, "layer_ptr cpu int32");
              TORCH_CHECK(tile_bytes > 0, "tile_bytes > 0");
              v.post_reads_tiled(segs.data_ptr<int64_t>(), layer_ptr.data_ptr<int>(), (int)layer_ptr.numel() - 1, seq,
-                                tile_bytes, first_layers);
+                                tile_bytes, first_layers, progress_slot);
            },
-           py::arg("segs"), py::arg("layer_ptr"), py::arg("seq"), py::arg("tile_bytes"), py::arg("first_layers") = 0)
+           py::arg("segs"), py::arg("layer_ptr"), py::arg("seq"), py::arg("tile_bytes"), py::arg("first_layers") = 0, py::arg("progress_slot") = 0)
       .def("post_rest", &VerbsKV::post_rest)
       .def("set_inline_post", &VerbsKV::set_inline_post)
       .def("set_trace", &VerbsKV::set_trace)
