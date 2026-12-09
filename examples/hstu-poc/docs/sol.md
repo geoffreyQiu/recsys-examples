@@ -141,6 +141,8 @@ throughput break-even. Measured: S 10.0–12.8k, M 12.6–14.2k, L 8.3–9.5k (r
 is the NIC's (M: 32 KiB per token → 0.66 µs); recompute's at SoL is 0.085 µs (dense) + 1.7·10⁻⁵ µs × L (attention),
 which reaches 0.66 µs only at ~33k.
 
+The paired Model M, B=4 roofline applies this model to all 12 measured history lengths. It shows the bandwidth needed to tie measured recompute, the end-to-end fetch ceiling, and the GPU roofline for the full and cached forwards. [Worked analysis and figure](roofline/batch4.md)
+
 ## 4. SoL of serving
 
 - **Ceilings**: fetch = min(NIC payload rate ÷ KV bytes per user, GPU rate for the candidates' compute at SoL);

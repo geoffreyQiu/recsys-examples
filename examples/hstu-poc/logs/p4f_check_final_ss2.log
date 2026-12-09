@@ -1,0 +1,64 @@
+== raw.pl (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=1) M B=2 L=4096 20:11:35
+P4 slow-producer check, raw, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.pl (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=1) S B=1 L=1024 20:12:04
+P4 slow-producer check, raw, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.pl (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=1) L B=1 L=512 20:12:30
+P4 slow-producer check, raw, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.ss (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=2) M B=2 L=4096 20:12:57
+P4 slow-producer check, raw, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.ss (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=2) S B=1 L=1024 20:13:23
+P4 slow-producer check, raw, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.ss (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=2) L B=1 L=512 20:13:49
+P4 slow-producer check, raw, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.sf (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=3) M B=2 L=4096 20:14:16
+P4 slow-producer check, raw, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== raw.sf (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=3) S B=1 L=1024 20:14:42
+P4 slow-producer check, raw, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== raw.sf (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=3) L B=1 L=512 20:15:08
+P4 slow-producer check, raw, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== raw.sfg (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=3,HPOC_RAW_GDRIDX=1) M B=2 L=4096 20:15:35
+P4 slow-producer check, raw, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.sfg (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=3,HPOC_RAW_GDRIDX=1) S B=1 L=1024 20:16:01
+P4 slow-producer check, raw, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.sfg (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=3,HPOC_RAW_GDRIDX=1) L B=1 L=512 20:16:32
+P4 slow-producer check, raw, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.sk (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=3,HPOC_RAW_GDRIDX=1,HPOC_RAW_SF_PRE=1) M B=2 L=4096 20:16:59
+P4 slow-producer check, raw, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.sk (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=3,HPOC_RAW_GDRIDX=1,HPOC_RAW_SF_PRE=1) S B=1 L=1024 20:17:26
+P4 slow-producer check, raw, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.sk (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=3,HPOC_RAW_GDRIDX=1,HPOC_RAW_SF_PRE=1) L B=1 L=512 20:17:53
+P4 slow-producer check, raw, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== p4f check done 20:18:21

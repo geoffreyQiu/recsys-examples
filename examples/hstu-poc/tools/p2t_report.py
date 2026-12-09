@@ -97,28 +97,40 @@ def main():
 
     # ---- figure 1: fastest implementation per request, overall and without a CPU core, over the whole grid ----
     small = [c for c in cells if sum(1 for m in modes if (m,) + c in lat) >= 20]   # every implementation measured
-    nocpu = lambda m: m.split(".")[0] in ("raw", "gdaki")  # noqa: E731   (GIN-Proxy's proxy thread holds a core)
+    gpu_modes = [m for m in cmp_modes if m.startswith(("raw.", "gdaki."))]
 
-    def best_of(c, sel):
-        cand = [(lat[(m,) + c], m) for m in cmp_modes if (m,) + c in lat and sel(m)]
-        return min(cand) if cand else None
+    def figure_choice(c, gpu_only):
+        if gpu_only:
+            return min(((lat[(m,) + c], m) for m in gpu_modes if (m,) + c in lat), default=None)
+        winner = best.get(c)
+        cpu_tile = FINAL_TILE["verbs"]
+        if winner is None or winner[1] != FINAL_TILE["raw"] or cpu_tile not in cmp_modes:
+            return winner
+        raw_ms = winner[0]
+        if 1 - raw_ms / lat[(BASE,) + c] <= noise:  # already displayed as ≈ basic
+            return winner
+        cpu_ms = lat.get((cpu_tile,) + c)
+        if cpu_ms is not None and 1 - raw_ms / cpu_ms <= noise:
+            return cpu_ms, cpu_tile
+        return winner
 
     def tile_name(m):
         t = m.split(".")[0]
         return ABLATED_TILE[m] if m in ABLATED_TILE and FINAL_TILE[t] in modes else None
 
-    panels = (("fastest", lambda m: True), ("fastest without a CPU core (raw GDAKI, GIN-GDAKI)", nocpu))
+    panels = (("fastest (no-relay verbs tile on ties with raw tile)", False),
+              ("fastest without a CPU core (raw GDAKI, GIN-GDAKI)", True))
     fig, axes = plt.subplots(len(cfgs), 2, figsize=(15, 2.75 * len(cfgs)), dpi=140, facecolor=SURFACE, squeeze=False)
     for row, cf in zip(axes, cfgs):
         Ls = sorted({c[2] for c in cells if c[0] == cf})
         Bs = sorted({c[1] for c in cells if c[0] == cf})
-        for ax, (title, sel) in zip(row, panels):
+        for ax, (title, gpu_only) in zip(row, panels):
             ax.set_facecolor(SURFACE)
             M = np.full((len(Bs), len(Ls)), np.nan)
             for i, B in enumerate(Bs):
                 for j, L in enumerate(Ls):
                     c = (cf, B, L)
-                    b = best_of(c, sel) if (BASE,) + c in lat else None
+                    b = figure_choice(c, gpu_only) if (BASE,) + c in lat else None
                     if b is None:
                         continue
                     g = 1 - b[0] / lat[(BASE,) + c]
@@ -238,7 +250,8 @@ def main():
     print(f"\nData checks: {bad} mismatched words. Run-to-run noise (basic CPU verbs repeated): median "
           f"{100 * np.median(rep):.2f}%, 95th percentile {100 * noise:.2f}%, max {100 * max(rep):.2f}% over {len(rep)} cells")
     # gains of the best implementation over basic verbs, and of each transport's best over its basic
-    print("\n**Gain over basic CPU verbs: fastest implementation ; fastest without a CPU core ('·' = within noise)**\n")
+    print("\n**Gain over basic CPU verbs: fastest (no-relay verbs tile on ties with raw tile) ; "
+          "fastest without a CPU core ('·' = within noise)**\n")
     for cf in cfgs:
         Ls = sorted({c[2] for c in cells if c[0] == cf})
         Bs = sorted({c[1] for c in cells if c[0] == cf})
@@ -252,8 +265,8 @@ def main():
                     cellstr.append("–")
                     continue
                 out = []
-                for sel in (lambda m: True, nocpu):
-                    b = best_of(c, sel)
+                for _, gpu_only in panels:
+                    b = figure_choice(c, gpu_only)
                     g = 1 - b[0] / lat[(BASE,) + c]
                     t, lv, v = b[1].split(".")
                     out.append(f"{100 * g:+.1f}% {TSHORT[t]}/{VSHORT[v]}" if abs(g) > noise else "·")

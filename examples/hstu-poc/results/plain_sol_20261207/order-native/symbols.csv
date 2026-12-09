@@ -1,0 +1,37 @@
+symbol_id,demangled
+1,"void at::native::vectorized_gather_kernel<(int)16, long>(char *, char *, T2 *, int, long, long, long, long, bool)"
+2,"void at::native::vectorized_elementwise_kernel<(int)8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char *, (unsigned long)3>>(int, T2, T3)"
+3,nvjet_sm90_tst_128x160_64x5_2x1_v_bz_NNT
+4,"void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, (unsigned long)2>, (int)4, TrivialOffsetCalculator<(int)1, unsigned int>, TrivialOffsetCalculator<(int)1, unsigned int>, at::native::memory::LoadWithCast<(int)1>, at::native::memory::StoreWithCast<(int)1>>(int, T1, T2, T4, T5, T6, T7)"
+5,"void at::native::vectorized_elementwise_kernel<(int)4, at::native::CUDAFunctorOnSelf_add<float>, std::array<char *, (unsigned long)2>>(int, T2, T3)"
+6,"void at::native::vectorized_elementwise_kernel<(int)4, at::native::log2_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 2)]::operator ()() const::[lambda() (instance 2)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, (unsigned long)2>>(int, T2, T3)"
+7,"void at::native::vectorized_elementwise_kernel<(int)4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float>>, std::array<char *, (unsigned long)2>>(int, T2, T3)"
+8,"void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long) (instance 1)], std::array<char *, (unsigned long)2>, (int)4, TrivialOffsetCalculator<(int)1, unsigned int>, TrivialOffsetCalculator<(int)1, unsigned int>, at::native::memory::LoadWithCast<(int)1>, at::native::memory::StoreWithCast<(int)1>>(int, T1, T2, T4, T5, T6, T7)"
+9,"void at::native::vectorized_elementwise_kernel<(int)2, at::native::<unnamed>::launch_clamp_scalar(at::TensorIteratorBase &, c10::Scalar, c10::Scalar, at::native::detail::ClampLimits)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long) (instance 1)], std::array<char *, (unsigned long)2>>(int, T2, T3)"
+10,"void at::native::<unnamed>::vectorized_layer_norm_kernel<c10::BFloat16, float, (bool)0>(int, T2, const T1 *, const T1 *, const T1 *, T2 *, T2 *, T1 *)"
+11,CUDA memset
+12,nvjet_sm90_tst_192x192_64x3_1x2_h_bz_coopB_bias_NNN
+13,"void at::native::vectorized_elementwise_kernel<(int)8, at::native::<unnamed>::silu_kernel(at::TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 6)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)], std::array<char *, (unsigned long)2>>(int, T2, T3)"
+14,"void at::native::vectorized_elementwise_kernel<(int)4, at::native::FillFunctor<int>, std::array<char *, (unsigned long)1>>(int, T2, T3)"
+15,"void flash::compute_attn_ws<Hstu_fwd_kernel_traits<(int)256, (int)128, (int)64, (int)12, (int)2, (bool)1, (bool)0, (bool)1, (bool)0, (bool)0, (int)0, (bool)0, (int)1, cutlass::bfloat16_t>, flash::DynamicPersistentTileScheduler<(int)256, (int)32>, flash::VarSeqLenTraits>(flash::CollectiveMainloopFwd<T1, T3>::Params, flash::CollectiveEpilogueFwd<T1, T3>::Params, T2::Params, T3, T3)"
+16,"void at::native::elementwise_kernel<(int)128, (int)4, void at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float>>>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)"
+17,CUDA memcpy
+18,nvjet_sm90_tst_128x160_64x5_2x1_v_badd_NNT
+19,"void at::native::elementwise_kernel<(int)128, (int)4, void at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<c10::BFloat16>>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)"
+20,nvjet_sm90_tst_32x64_64x16_4x2_h_bz_bias_NNN
+21,"void at::native::vectorized_elementwise_kernel<(int)8, at::native::<unnamed>::launch_clamp_scalar(at::TensorIteratorBase &, c10::Scalar, c10::Scalar, at::native::detail::ClampLimits)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 9)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)], std::array<char *, (unsigned long)2>>(int, T2, T3)"
+22,nvjet_sm90_tst_64x8_64x16_1x4_h_bz_bias_NNT
+23,"void at::native::vectorized_elementwise_kernel<(int)8, at::native::sigmoid_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 2)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)], std::array<char *, (unsigned long)2>>(int, T2, T3)"
+24,nvjet_sm90_tst_64x32_64x16_1x2_h_bz_NNT
+25,nvjet_sm90_tst_128x64_64x8_1x2_h_bz_bias_NNT
+26,"void at::native::index_elementwise_kernel<(int)128, (int)4, void at::native::index_copy_kernel_impl<at::native::OpaqueType<(int)2>>(at::TensorIterator &, long, long, long)::[lambda(int) (instance 1)]>(long, T3)"
+27,nvjet_sm90_tst_64x32_64x16_1x2_h_badd_NNT
+28,hpoc::seq_inc_kernel(unsigned int *)
+29,nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_NNN
+30,nvjet_sm90_tst_256x128_64x4_1x2_h_bz_coopA_bias_NNT
+31,nvjet_sm90_tst_128x192_64x5_2x1_v_badd_coopB_NNN
+32,nvjet_sm90_tst_256x128_64x4_1x2_h_bz_coopA_NNT
+33,nvjet_sm90_tst_256x128_64x4_1x2_h_badd_coopA_NNT
+34,nvjet_sm90_tst_32x64_64x16_1x4_h_bz_bias_NNN
+35,nvjet_sm90_tst_128x128_64x6_2x1_v_bz_NNT
+36,nvjet_sm90_tst_128x128_64x6_2x1_v_badd_NNT

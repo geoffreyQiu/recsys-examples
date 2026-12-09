@@ -1,0 +1,73 @@
+== check raw 05:39:55
+P4 slow-producer check, raw, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  copy    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  pdl     max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  pdl_early max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== raw 5a 05:40:26
+[r0] L raw       B=  4 L= 2048 C= 256: mean   11.015 (sd 0.007) p50   11.015 ms p99   11.023 users/s     363.2 TFLOPS   43.7 GB/s   48.7 cpu 0.183 ms/req n=136 check 0
+[r0] L raw       B=  1 L= 4096 C= 256: mean    5.587 (sd 0.002) p50    5.587 ms p99    5.591 users/s     179.0 TFLOPS   27.7 GB/s   48.0 cpu 0.052 ms/req n=267 check 0
+[r0] L raw       B=  4 L= 4096 C= 256: mean   21.894 (sd 0.004) p50   21.894 ms p99   21.901 users/s     182.7 TFLOPS   28.3 GB/s   49.0 cpu 0.210 ms/req n=68 check 0
+== raw pdl 05:41:21
+[r0] L raw       B=  4 L= 2048 C= 256: mean   11.015 (sd 0.007) p50   11.016 ms p99   11.028 users/s     363.1 TFLOPS   43.7 GB/s   48.7 cpu 0.184 ms/req n=136 check 0
+[r0] L raw       B=  1 L= 4096 C= 256: mean    5.589 (sd 0.004) p50    5.589 ms p99    5.624 users/s     178.9 TFLOPS   27.7 GB/s   48.0 cpu 0.053 ms/req n=267 check 0
+[r0] L raw       B=  4 L= 4096 C= 256: mean   21.895 (sd 0.005) p50   21.895 ms p99   21.904 users/s     182.7 TFLOPS   28.2 GB/s   49.0 cpu 0.213 ms/req n=68 check 0
+== raw fused 05:42:12
+[r0] L raw       B=  4 L= 2048 C= 256: mean   11.017 (sd 0.008) p50   11.018 ms p99   11.025 users/s     363.1 TFLOPS   43.7 GB/s   48.7 cpu 0.172 ms/req n=136 check 0
+[r0] L raw       B=  1 L= 4096 C= 256: mean    5.590 (sd 0.005) p50    5.589 ms p99    5.627 users/s     178.9 TFLOPS   27.7 GB/s   48.0 cpu 0.048 ms/req n=267 check 0
+[r0] L raw       B=  4 L= 4096 C= 256: mean   21.897 (sd 0.005) p50   21.897 ms p99   21.905 users/s     182.7 TFLOPS   28.2 GB/s   49.0 cpu 0.192 ms/req n=68 check 0
+== raw pdl_early 05:43:03
+[r0] L raw       B=  4 L= 2048 C= 256: mean   11.020 (sd 0.006) p50   11.020 ms p99   11.024 users/s     363.0 TFLOPS   43.7 GB/s   48.7 cpu 0.175 ms/req n=136 check 0
+[r0] L raw       B=  1 L= 4096 C= 256: mean    5.591 (sd 0.008) p50    5.590 ms p99    5.630 users/s     178.9 TFLOPS   27.7 GB/s   48.0 cpu 0.056 ms/req n=267 check 0
+[r0] L raw       B=  4 L= 4096 C= 256: mean   21.900 (sd 0.010) p50   21.899 ms p99   21.931 users/s     182.6 TFLOPS   28.2 GB/s   49.0 cpu 0.212 ms/req n=68 check 0
+== check gdaki 05:43:55
+P4 slow-producer check, gin, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  copy    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  pdl     max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  pdl_early max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== gdaki 5a 05:44:24
+[r0] L gdaki     B=  4 L= 2048 C= 256: mean   10.994 (sd 0.012) p50   10.990 ms p99   11.032 users/s     363.8 TFLOPS   43.8 GB/s   48.8 cpu 0.097 ms/req n=136 check 0
+[r0] L gdaki     B=  1 L= 4096 C= 256: mean    5.601 (sd 0.005) p50    5.600 ms p99    5.623 users/s     178.5 TFLOPS   27.6 GB/s   47.9 cpu 0.060 ms/req n=266 check 0
+[r0] L gdaki     B=  4 L= 4096 C= 256: mean   21.872 (sd 0.012) p50   21.869 ms p99   21.914 users/s     182.9 TFLOPS   28.3 GB/s   49.1 cpu 0.096 ms/req n=68 check 0
+== gdaki pdl 05:45:22
+[r0] L gdaki     B=  4 L= 2048 C= 256: mean   11.023 (sd 0.011) p50   11.027 ms p99   11.038 users/s     362.9 TFLOPS   43.6 GB/s   48.7 cpu 0.184 ms/req n=136 check 0
+[r0] L gdaki     B=  1 L= 4096 C= 256: mean    5.602 (sd 0.010) p50    5.601 ms p99    5.641 users/s     178.5 TFLOPS   27.6 GB/s   47.9 cpu 0.056 ms/req n=266 check 0
+[r0] L gdaki     B=  4 L= 4096 C= 256: mean   21.905 (sd 0.005) p50   21.905 ms p99   21.914 users/s     182.6 TFLOPS   28.2 GB/s   49.0 cpu 0.214 ms/req n=68 check 0
+== gdaki fused 05:46:20
+[r0] L gdaki     B=  4 L= 2048 C= 256: mean   11.029 (sd 0.007) p50   11.030 ms p99   11.037 users/s     362.7 TFLOPS   43.6 GB/s   48.7 cpu 0.198 ms/req n=136 check 0
+[r0] L gdaki     B=  1 L= 4096 C= 256: mean    5.604 (sd 0.008) p50    5.602 ms p99    5.641 users/s     178.4 TFLOPS   27.6 GB/s   47.9 cpu 0.064 ms/req n=266 check 0
+[r0] L gdaki     B=  4 L= 4096 C= 256: mean   21.908 (sd 0.005) p50   21.908 ms p99   21.919 users/s     182.6 TFLOPS   28.2 GB/s   49.0 cpu 0.224 ms/req n=68 check 0
+== gdaki pdl_early 05:47:21
+[r0] L gdaki     B=  4 L= 2048 C= 256: mean   11.027 (sd 0.007) p50   11.028 ms p99   11.039 users/s     362.7 TFLOPS   43.6 GB/s   48.7 cpu 0.194 ms/req n=136 check 0
+[r0] L gdaki     B=  1 L= 4096 C= 256: mean    5.603 (sd 0.005) p50    5.602 ms p99    5.622 users/s     178.5 TFLOPS   27.6 GB/s   47.9 cpu 0.061 ms/req n=266 check 0
+[r0] L gdaki     B=  4 L= 4096 C= 256: mean   21.908 (sd 0.006) p50   21.908 ms p99   21.917 users/s     182.6 TFLOPS   28.2 GB/s   49.0 cpu 0.221 ms/req n=68 check 0
+== check verbs 05:48:18
+P4 slow-producer check, verbs, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  copy    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  pdl     max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  pdl_early max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== verbs 5a 05:48:44
+[r0] L verbs     B=  4 L= 2048 C= 256: mean   11.071 (sd 0.045) p50   11.087 ms p99   11.144 users/s     361.3 TFLOPS   43.5 GB/s   48.5 cpu 11.003 ms/req n=135 check 0
+[r0] L verbs     B=  1 L= 4096 C= 256: mean    5.582 (sd 0.002) p50    5.581 ms p99    5.592 users/s     179.1 TFLOPS   27.7 GB/s   48.1 cpu 5.482 ms/req n=266 check 0
+[r0] L verbs     B=  4 L= 4096 C= 256: mean   21.959 (sd 0.038) p50   21.969 ms p99   22.021 users/s     182.2 TFLOPS   28.2 GB/s   48.9 cpu 21.885 ms/req n=68 check 0
+== verbs pdl 05:49:35
+[r0] L verbs     B=  4 L= 2048 C= 256: mean   11.077 (sd 0.043) p50   11.096 ms p99   11.139 users/s     361.1 TFLOPS   43.4 GB/s   48.5 cpu 11.027 ms/req n=135 check 0
+[r0] L verbs     B=  1 L= 4096 C= 256: mean    5.583 (sd 0.002) p50    5.583 ms p99    5.588 users/s     179.1 TFLOPS   27.7 GB/s   48.1 cpu 5.481 ms/req n=266 check 0
+[r0] L verbs     B=  4 L= 4096 C= 256: mean   21.936 (sd 0.052) p50   21.972 ms p99   21.989 users/s     182.3 TFLOPS   28.2 GB/s   48.9 cpu 21.888 ms/req n=68 check 0
+== verbs fused 05:50:27
+[r0] L verbs     B=  4 L= 2048 C= 256: mean   11.063 (sd 0.051) p50   11.085 ms p99   11.146 users/s     361.6 TFLOPS   43.5 GB/s   48.5 cpu 10.998 ms/req n=135 check 0
+[r0] L verbs     B=  1 L= 4096 C= 256: mean    5.582 (sd 0.004) p50    5.581 ms p99    5.596 users/s     179.1 TFLOPS   27.7 GB/s   48.1 cpu 5.492 ms/req n=266 check 0
+[r0] L verbs     B=  4 L= 4096 C= 256: mean   21.957 (sd 0.041) p50   21.971 ms p99   22.014 users/s     182.2 TFLOPS   28.2 GB/s   48.9 cpu 21.889 ms/req n=68 check 0
+== verbs pdl_early 05:51:19
+[r0] L verbs     B=  4 L= 2048 C= 256: mean   11.073 (sd 0.048) p50   11.092 ms p99   11.152 users/s     361.2 TFLOPS   43.4 GB/s   48.5 cpu 11.009 ms/req n=135 check 0
+[r0] L verbs     B=  1 L= 4096 C= 256: mean    5.582 (sd 0.002) p50    5.581 ms p99    5.588 users/s     179.2 TFLOPS   27.7 GB/s   48.1 cpu 5.478 ms/req n=266 check 0
+[r0] L verbs     B=  4 L= 4096 C= 256: mean   21.951 (sd 0.047) p50   21.970 ms p99   22.022 users/s     182.2 TFLOPS   28.2 GB/s   48.9 cpu 21.881 ms/req n=68 check 0
+== p4c done 05:52:11

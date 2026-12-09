@@ -1,0 +1,102 @@
+{
+  "shapes": 282,
+  "historical": {
+    "cells": 214,
+    "loss": 146,
+    "wire_headroom": 11,
+    "loss_outside_old_noise_band": 145,
+    "wire_proof": 135,
+    "wire_proof_with_1pct_margin": 133,
+    "wire_proof_at_raw_50GBs": 133
+  },
+  "fresh_original_grid": {
+    "cells": 214,
+    "loss": 146,
+    "wire_headroom": 10,
+    "loss_outside_old_noise_band": 146,
+    "wire_proof": 136,
+    "wire_proof_with_1pct_margin": 135,
+    "wire_proof_at_raw_50GBs": 135
+  },
+  "by_model": {
+    "S": {
+      "orig": {
+        "cells": 72,
+        "loss": 49,
+        "wire_headroom": 7,
+        "loss_outside_old_noise_band": 48,
+        "wire_proof": 42,
+        "wire_proof_with_1pct_margin": 42,
+        "wire_proof_at_raw_50GBs": 42
+      },
+      "fresh": {
+        "cells": 72,
+        "loss": 49,
+        "wire_headroom": 6,
+        "loss_outside_old_noise_band": 49,
+        "wire_proof": 43,
+        "wire_proof_with_1pct_margin": 42,
+        "wire_proof_at_raw_50GBs": 42
+      }
+    },
+    "M": {
+      "orig": {
+        "cells": 72,
+        "loss": 51,
+        "wire_headroom": 1,
+        "loss_outside_old_noise_band": 51,
+        "wire_proof": 50,
+        "wire_proof_with_1pct_margin": 49,
+        "wire_proof_at_raw_50GBs": 49
+      },
+      "fresh": {
+        "cells": 72,
+        "loss": 51,
+        "wire_headroom": 1,
+        "loss_outside_old_noise_band": 51,
+        "wire_proof": 50,
+        "wire_proof_with_1pct_margin": 50,
+        "wire_proof_at_raw_50GBs": 50
+      }
+    },
+    "L": {
+      "orig": {
+        "cells": 70,
+        "loss": 46,
+        "wire_headroom": 3,
+        "loss_outside_old_noise_band": 46,
+        "wire_proof": 43,
+        "wire_proof_with_1pct_margin": 42,
+        "wire_proof_at_raw_50GBs": 42
+      },
+      "fresh": {
+        "cells": 70,
+        "loss": 46,
+        "wire_headroom": 3,
+        "loss_outside_old_noise_band": 46,
+        "wire_proof": 43,
+        "wire_proof_with_1pct_margin": 43,
+        "wire_proof_at_raw_50GBs": 43
+      }
+    }
+  },
+  "order_controls": 70,
+  "focus": 40,
+  "fine_extra": 36,
+  "matched_inputs": 76,
+  "ideal_controls": 101,
+  "trace_arms": 846,
+  "nsys_arms": 846,
+  "gpu_uuids": [
+    "4281c943-7005-efa7-23c6-fbcdb2f30790"
+  ],
+  "plain_requests": 56796,
+  "traced_requests": 8634,
+  "kernel_ordinals": 82352.0,
+  "successful_fetch_checks": 352,
+  "original_grid_winner_changes": [],
+  "native_order_arms": 18,
+  "controls_max_score_abs_vs_recompute": 0.0,
+  "stock_attention_ideal_controls": 45,
+  "ordered_cuda_host_arms": 846
+}

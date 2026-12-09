@@ -1,0 +1,42 @@
+== p4_check raw 10:53:06
+P4 slow-producer check, raw, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  copy    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  pdl     max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  pdl_early max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== p4_check gin:3 10:53:52
+P4 slow-producer check, gin, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  copy    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  pdl     max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  pdl_early max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== p4_check gin:2 10:54:21
+P4 slow-producer check, gin, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  copy    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  pdl     max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  pdl_early max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== /lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/repos/recsys-examples/examples/hstu-poc/scripts/srun2.sh -j 6656769 -n 1 -e NCCL_RMA_DISABLE=1 -e OMP_NUM_THREADS=16 -e HPOC_ATTN_BUILD_DIR=/lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/repos/recsys-examples/examples/hstu-poc/build/attn_v2 -- python bench/p2.py --transport raw --nqp 4 --label raw.t.tile --modes raw.t.tile --p4 tile --tuned --configs S,M,L --L 512,1024,1536,2048,3072,4096 --B 1,2,4,8 --budget-s 1.0 --min-iters 50 --max-iters 1000 --C 256 --isolated --clock host --pool-gb 40 --local-gb 40 --out /lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/results/p2t/small_raw.t.tile --tag p2t-small 10:54:51
+P2 raw (NCCL_GIN_TYPE=-) ready in 8 s: 1 inference + 1 store ranks, pool 40.0 GB/rank
+== p2t small done: raw.t.tile 10:56:55
+== /lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/repos/recsys-examples/examples/hstu-poc/scripts/srun2.sh -j 6656769 -n 1 -e NCCL_RMA_DISABLE=1 -e OMP_NUM_THREADS=16 -e HPOC_ATTN_BUILD_DIR=/lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/repos/recsys-examples/examples/hstu-poc/build/attn_v2 -- python bench/p2.py --transport raw --nqp 4 --label raw.t.tile --modes raw.t.tile --p4 tile --tuned --configs S,M,L --L 6144,8192,12288,16384,24576,32768 --B 1,2,4,8,16,32 --budget-s 1.0 --min-iters 10 --max-iters 300 --C 256 --isolated --clock host --pool-gb 40 --local-gb 40 --out /lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/results/p2t/full_raw.t.tile --tag p2t-full 10:56:55
+P2 raw (NCCL_GIN_TYPE=-) ready in 8 s: 1 inference + 1 store ranks, pool 40.0 GB/rank
+[r0] L raw.t.tile B= 32 L=24576 C= 256: SKIP OOM: local window 42.9 GB < 52.1 GB
+[r0] L raw.t.tile B= 32 L=32768 C= 256: SKIP memory estimate 72 GB > 70
+== /lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/repos/recsys-examples/examples/hstu-poc/scripts/srun2.sh -j 6656769 -n 1 -e NCCL_RMA_DISABLE=1 -e OMP_NUM_THREADS=16 -e HPOC_ATTN_BUILD_DIR=/lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/repos/recsys-examples/examples/hstu-poc/build/attn_v2 -- python bench/p2.py --transport raw --nqp 4 --label raw.t.tile --modes raw.t.tile --p4 tile --tuned --configs S,M,L --L 512,1024,1536,2048,3072,4096 --B 16,32 --budget-s 1.0 --min-iters 10 --max-iters 300 --C 256 --isolated --clock host --pool-gb 40 --local-gb 40 --out /lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/results/p2t/full_raw.t.tile --tag p2t-full 11:01:02
+P2 raw (NCCL_GIN_TYPE=-) ready in 8 s: 1 inference + 1 store ranks, pool 40.0 GB/rank
+== p2t full done: raw.t.tile 11:02:17
+== /lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/repos/recsys-examples/examples/hstu-poc/scripts/srun2.sh -j 6656769 -n 1 -e NCCL_RMA_DISABLE=1 -e OMP_NUM_THREADS=16 -e HPOC_ATTN_BUILD_DIR=/lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/repos/recsys-examples/examples/hstu-poc/build/attn_v2 -- python bench/p2.py --transport verbs --nqp 4 --label verbs.t.tile --modes verbs.t.tile --p4 tile --tuned --configs S,M,L --L 512,1024,1536,2048,3072,4096 --B 1,2,4,8 --budget-s 1.0 --min-iters 50 --max-iters 1000 --C 256 --isolated --clock host --pool-gb 40 --local-gb 40 --out /lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/results/p2t_ctl/A/small_verbs.t.tile --tag p2t-small 11:02:17
+P2 verbs (NCCL_GIN_TYPE=-) ready in 8 s: 1 inference + 1 store ranks, pool 40.0 GB/rank GDR writes ordering attr 100
+== /lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/repos/recsys-examples/examples/hstu-poc/scripts/srun2.sh -j 6656769 -n 1 -e NCCL_RMA_DISABLE=1 -e OMP_NUM_THREADS=16 -e HPOC_ATTN_BUILD_DIR=/lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/repos/recsys-examples/examples/hstu-poc/build/attn_v2 -- python bench/p2.py --transport raw --nqp 4 --label raw.t.fused --modes raw.t.fused --p4 fused --tuned --configs S,M,L --L 512,1024,1536,2048,3072,4096 --B 1,2,4,8 --budget-s 1.0 --min-iters 50 --max-iters 1000 --C 256 --isolated --clock host --pool-gb 40 --local-gb 40 --out /lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/results/p2t_ctl/A/small_raw.t.fused --tag p2t-small 11:03:56
+P2 raw (NCCL_GIN_TYPE=-) ready in 8 s: 1 inference + 1 store ranks, pool 40.0 GB/rank
+== p2t small done: verbs.t.tile raw.t.fused 11:05:36

@@ -1,0 +1,3 @@
+host->GPU->host round trip (mapped memory): min 1.47  median 2.43  p99 2.56 us  => one way ~1.22 us
+1-kernel graph: launch call 1.49 us, launch -> event seen 6.39 us (median)
+host->GPU->host round trip (mapped memory): min 1.36  median 2.56  p99 2.68 us  => one way ~1.28 us

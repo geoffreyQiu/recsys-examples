@@ -1,0 +1,20 @@
+
+************************************
+* Waiting for client to connect... *
+************************************
+---------------------------------------------------------------------------------------
+                    RDMA_Read Latency Test
+ Dual-port       : OFF		Device         : mlx5_9
+ Number of qps   : 1		Transport type : IB
+ Connection type : RC		Using SRQ      : OFF
+ PCIe relax order: ON
+ ibv_wr* API     : ON
+ Mtu             : 4096[B]
+ Link type       : IB
+ Outstand reads  : 16
+ rdma_cm QPs	 : OFF
+ Data ex. method : Ethernet
+---------------------------------------------------------------------------------------
+ local address: LID 0xf05 QPN 0x1918e PSN 0x51e5eb OUT 0x10 RKey 0x00488b VAddr 0x007ffff7299000
+ remote address: LID 0xa01 QPN 0xacce PSN 0x3850c4 OUT 0x10 RKey 0x004da1 VAddr 0x007ffff7299000
+---------------------------------------------------------------------------------------

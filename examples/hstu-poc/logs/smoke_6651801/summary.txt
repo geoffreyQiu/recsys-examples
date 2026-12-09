@@ -1,0 +1,9 @@
+# eos-rdma-smoke 2026-11-24T19:11:25-08:00  job 6651801  nodes eos0046,eos0378  (8 min)
+nodes     PASS eos0046, eos0378: 8x H100, peermem+gdrdrv loaded, 8/8 IB rails ACTIVE at 400G, kernel=5.15.0-88-generic
+container PASS 2/2 nodes see 8 GPUs; image NCCL 2.30.7
+write     PASS GPU0 eos0378 -> GPU0 eos0046, mlx5_0: 396.53 Gb/s (min 390)
+rails     PASS 8/8 rails >= 390 Gb/s (each 396.47-396.57); total 3172.0 Gb/s = 396.5 GB/s
+nccl      PASS NCCL 2.32.7+cuda13.3: busbw 464.85 GB/s at 8 GB (min 440), 0 rows wrong, GDRDMA on 8/8 IB rails
+gin       PASS alltoall 4/4 passed [2r GIN_IB_GDAKI ok,2r RMA_IB_PROXY ok,16r GIN_IB_GDAKI ok,16r RMA_IB_PROXY ok]; 16 ranks used 8 NICs
+read      PASS host mem eos0378 -> GPU0 eos0046, mlx5_0: 396.56 Gb/s (min 390)
+ginget    PASS GIN_IB_GDAKI, remote host mem -> GPU: 47264.9 MiB/s at 16 MiB (min 46000), 7.413 Mpps at 4 B

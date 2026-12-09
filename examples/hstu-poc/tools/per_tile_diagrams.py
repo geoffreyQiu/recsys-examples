@@ -463,7 +463,7 @@ def bottom_box_gdr(steps_box):
                  "differ only in the acquire's scope: system scope (t4s) is the one the PTX memory model gives a CPU "
                  "writer; the GPU-scope acquire (t4) is not specified to synchronize with the worker's store and rests "
                  "on the tests (tools/p4g_check.sh). " + b["note"])
-    b["marks"]["m4"] = (MAINLOOP, "if (kv_tile_mode == 4) {")
+    b["marks"]["m4"] = (MAINLOOP, "if (kv_tile_mode == 4")
     del b["marks"]["m3"]
     return b
 
@@ -540,7 +540,7 @@ def verbs_gdr():
                            "static void poll_tiled(>>ibv_poll_cq(p->cq, 64, wc)", "got[wc[k].wr_id >> 32]",
                            "const uint64_t w = ((uint64_t)j.seq << 32) | v;",
                            "static void poll_tiled(>>std::atomic_thread_fence(std::memory_order_release);",
-                           "p->prog_gdr[l] = w;", "static void poll_tiled(>>_mm_sfence();",
+                           "p->prog_gdr[", "static void poll_tiled(>>_mm_sfence();",
                            "__atomic_store_n(&p->prog_host[l], w,",
                            "static void poll_tiled(>>__atomic_store_n(&p->flags_host[next], j.seq",
                            "static void worker_main(>>p->done++;"])],
@@ -575,7 +575,7 @@ def verbs_gdr():
         "spin until the word at kv_ready, tagged",
         "  seq, covers it (a load from GPU memory),",
         "then TMA loads of the block's K and V"],
-        [(MAINLOOP, ["if (kv_tile_mode == 5) {", "if (kv_tile_mode == 4) {", WAIT_CALL])],
+        [(MAINLOOP, ["if (kv_tile_mode == 5) {", "if (kv_tile_mode == 4", WAIT_CALL])],
         at=[("align", "TMA load", ("bot", 3, 0.0), 0.5)])
     S.box(8, 3, "finish → next layer → head → end()", [
         "x = finish(l, a, u, x)  # u·LN(a), GEMM, +x",

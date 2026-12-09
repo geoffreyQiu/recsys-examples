@@ -12,7 +12,7 @@
 set -u
 J=$1
 D=/lustre/fsw/coreai_devtech_all/junyiq
-G=$D/hstu-kv-rdma/repos/recsys-examples/examples/hstu-poc/tools/p2t_grid.sh
+G="$(dirname "$0")/p2t_grid.sh"
 export P2T_OUT=${P2T_OUT:-$D/hstu-kv-rdma/results/p2final} P2T_RECOMPUTE_GPU=0 P2T_PAIR_LOCAL="verbs.b.5a"
 FIRST="recompute verbs.b.5a verbs.t4s.tile raw.pl.tile"
 SECOND="gdaki.t.tile gdaki.t.fused proxy.t.fused verbs.t.fused raw.t.fused"
@@ -21,8 +21,8 @@ REST="verbs.b2.5a verbs.spin.5a verbs.t.5a verbs.t.pdl verbs.t.pdl_early verbs.t
       gdaki.b.5a gdaki.ac.5a gdaki.t.5a gdaki.t.pdl gdaki.t.pdl_early
       proxy.b.5a proxy.t.5a proxy.t.pdl proxy.t.pdl_early proxy.t.tile"
 for M in "$FIRST" "$SECOND"; do
-  bash $G $J small "$M"
-  bash $G $J full "$M"
+  bash "$G" $J small "$M"
+  bash "$G" $J full "$M"
 done
-bash $G $J small "$(echo $REST)"
+bash "$G" $J small "$(echo $REST)"
 echo "== final_grid done $(date +%T)"

@@ -1,0 +1,193 @@
+== verbs.t (-) M B=2 L=4096 22:42:38
+P4 slow-producer check, verbs, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: host word + relay v1 (mode 3):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== verbs.t (-) S B=1 L=1024 22:43:03
+P4 slow-producer check, verbs, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: host word + relay v1 (mode 3):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== verbs.t (-) L B=1 L=512 22:43:29
+P4 slow-producer check, verbs, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: host word + relay v1 (mode 3):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== verbs.sp (HPOC_SPLIT_POST=1) M B=2 L=4096 22:43:54
+P4 slow-producer check, verbs, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: host word + relay v1 (mode 3):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.sp (HPOC_SPLIT_POST=1) S B=1 L=1024 22:44:20
+P4 slow-producer check, verbs, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: host word + relay v1 (mode 3):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.sp (HPOC_SPLIT_POST=1) L B=1 L=512 22:44:48
+P4 slow-producer check, verbs, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: host word + relay v1 (mode 3):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.rl (HPOC_RELAY=2) M B=2 L=4096 22:45:14
+P4 slow-producer check, verbs, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: host word + relay v2 (mode 3):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.rl (HPOC_RELAY=2) S B=1 L=1024 22:45:40
+P4 slow-producer check, verbs, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: host word + relay v2 (mode 3):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.rl (HPOC_RELAY=2) L B=1 L=512 22:46:05
+P4 slow-producer check, verbs, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: host word + relay v2 (mode 3):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.t2 (HPOC_SPLIT_POST=1,HPOC_RELAY=2) M B=2 L=4096 22:46:31
+P4 slow-producer check, verbs, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: host word + relay v2 (mode 3):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.t2 (HPOC_SPLIT_POST=1,HPOC_RELAY=2) S B=1 L=1024 22:46:56
+P4 slow-producer check, verbs, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: host word + relay v2 (mode 3):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.t2 (HPOC_SPLIT_POST=1,HPOC_RELAY=2) L B=1 L=512 22:47:22
+P4 slow-producer check, verbs, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: host word + relay v2 (mode 3):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.t3 (HPOC_SPLIT_POST=1,HPOC_DIRECT=1) M B=2 L=4096 22:47:48
+P4 slow-producer check, verbs, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: host word read by the attention (mode 4):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.t3 (HPOC_SPLIT_POST=1,HPOC_DIRECT=1) S B=1 L=1024 22:48:14
+P4 slow-producer check, verbs, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: host word read by the attention (mode 4):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.t3 (HPOC_SPLIT_POST=1,HPOC_DIRECT=1) L B=1 L=512 22:48:39
+P4 slow-producer check, verbs, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: host word read by the attention (mode 4):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.t4 (HPOC_SPLIT_POST=1,HPOC_GDR=1) M B=2 L=4096 22:49:05
+P4 slow-producer check, verbs, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: GPU word stored through GDRCopy at 0x7ff7ffe00000, wait mode 5 (gpu-scope acquire):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.t4 (HPOC_SPLIT_POST=1,HPOC_GDR=1) S B=1 L=1024 22:49:30
+P4 slow-producer check, verbs, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: GPU word stored through GDRCopy at 0x7ffcd3400000, wait mode 5 (gpu-scope acquire):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.t4 (HPOC_SPLIT_POST=1,HPOC_GDR=1) L B=1 L=512 22:49:57
+P4 slow-producer check, verbs, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: GPU word stored through GDRCopy at 0x7ff7ffe00000, wait mode 5 (gpu-scope acquire):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.t4s (HPOC_SPLIT_POST=1,HPOC_GDR=2) M B=2 L=4096 22:50:24
+P4 slow-producer check, verbs, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: GPU word stored through GDRCopy at 0x7ff7ffe00000, wait mode 4 (system-scope acquire):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== verbs.t4s (HPOC_SPLIT_POST=1,HPOC_GDR=2) S B=1 L=1024 22:50:49
+P4 slow-producer check, verbs, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: GPU word stored through GDRCopy at 0x7ffcd3400000, wait mode 4 (system-scope acquire):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== verbs.t4s (HPOC_SPLIT_POST=1,HPOC_GDR=2) L B=1 L=512 22:51:15
+P4 slow-producer check, verbs, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: GPU word stored through GDRCopy at 0x7ff7ffe00000, wait mode 4 (system-scope acquire):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== verbs.g4s (HPOC_GDR=2) M B=2 L=4096 22:51:41
+P4 slow-producer check, verbs, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: GPU word stored through GDRCopy at 0x7ff7ffe00000, wait mode 4 (system-scope acquire):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.g4s (HPOC_GDR=2) S B=1 L=1024 22:52:07
+P4 slow-producer check, verbs, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: GPU word stored through GDRCopy at 0x7ffcd3400000, wait mode 4 (system-scope acquire):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.g4s (HPOC_GDR=2) L B=1 L=512 22:52:33
+P4 slow-producer check, verbs, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: GPU word stored through GDRCopy at 0x7ff7ffe00000, wait mode 4 (system-scope acquire):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.t4sr (HPOC_SPLIT_POST=1,HPOC_GDR=2,HPOC_TILE_RELOAD=1) M B=2 L=4096 22:52:58
+P4 slow-producer check, verbs, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: GPU word stored through GDRCopy at 0x7ff7ffe00000, wait mode 4 (system-scope acquire):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.t4sr (HPOC_SPLIT_POST=1,HPOC_GDR=2,HPOC_TILE_RELOAD=1) S B=1 L=1024 22:53:24
+P4 slow-producer check, verbs, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: GPU word stored through GDRCopy at 0x7ffcd3400000, wait mode 4 (system-scope acquire):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== verbs.t4sr (HPOC_SPLIT_POST=1,HPOC_GDR=2,HPOC_TILE_RELOAD=1) L B=1 L=512 22:53:49
+P4 slow-producer check, verbs, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant; per-tile progress: GPU word stored through GDRCopy at 0x7ff7ffe00000, wait mode 4 (system-scope acquire):
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.t (-) M B=2 L=4096 22:54:15
+P4 slow-producer check, raw, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== raw.t (-) S B=1 L=1024 22:54:41
+P4 slow-producer check, raw, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== raw.t (-) L B=1 L=512 22:55:07
+P4 slow-producer check, raw, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== raw.t2 (HPOC_RAW_POST=2) M B=2 L=4096 22:55:33
+P4 slow-producer check, raw, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.t2 (HPOC_RAW_POST=2) S B=1 L=1024 22:55:59
+P4 slow-producer check, raw, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.t2 (HPOC_RAW_POST=2) L B=1 L=512 22:56:25
+P4 slow-producer check, raw, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.pl (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=1) M B=2 L=4096 22:56:51
+P4 slow-producer check, raw, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.pl (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=1) S B=1 L=1024 22:57:16
+P4 slow-producer check, raw, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== raw.pl (HPOC_RAW_POST=2,HPOC_RAW_PRELAUNCH=1) L B=1 L=512 22:57:42
+P4 slow-producer check, raw, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== gdaki.t (NCCL_GIN_TYPE=3) M B=2 L=4096 22:58:09
+P4 slow-producer check, gin, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== gdaki.t (NCCL_GIN_TYPE=3) S B=1 L=1024 22:58:37
+P4 slow-producer check, gin, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== gdaki.t (NCCL_GIN_TYPE=3) L B=1 L=512 22:59:06
+P4 slow-producer check, gin, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  nowait  max |output - 5a| per trial: 0.00391, 0.00391, 0.00391  ->  PASS (must differ)
+== proxy.t (NCCL_GIN_TYPE=2) M B=2 L=4096 22:59:34
+P4 slow-producer check, gin, M B=2 L=4096 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== proxy.t (NCCL_GIN_TYPE=2) S B=1 L=1024 23:00:03
+P4 slow-producer check, gin, S B=1 L=1024 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== proxy.t (NCCL_GIN_TYPE=2) L B=1 L=512 23:00:32
+P4 slow-producer check, gin, L B=1 L=512 C=256, posting delayed 2.0 ms, KV rows zeroed before each request, 3 requests per variant:
+  5a      max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  fused   max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+  tile    max |output - 5a| per trial: 0, 0, 0  ->  PASS (must equal)
+== p4f check done 23:01:01

@@ -126,7 +126,7 @@ M is the main configuration. L is M at twice the width: 4× the dense compute pe
 a small reference. All runs use 256 candidates per user, BF16 and random weights (timing does not depend on the
 weights).
 
-![HSTU model of the POC](figs/hstu-model.png)
+![HSTU model of the POC](./figs/hstu-model.png)
 
 *The model as run by the POC (`hstu_poc/model.py`): a request is a jagged batch of B users; pre-processing embeds
 every token computed now (recompute: history and candidates; fetch: candidates only); each HSTU layer projects to U,
@@ -172,7 +172,7 @@ the wait kernel) differ in how much of the layer must have landed and in which k
   segment of the layer. The attention waits before each key tile only for the steps that tile needs, so a layer's
   attention runs while the layer is still arriving.
 
-![Wait variants over time](figs/fetch-timeline.png)
+![Wait variants over time](./figs/fetch-timeline.png)
 
 *Schematic, not to scale: one request of three layers. (a) Long history, the transfer dominates: with a wait per
 layer (basic or fused) each attention starts only once its whole layer has landed, so the request ends about one
@@ -187,7 +187,7 @@ mechanisms that §4.2 finds fastest; their options are listed in §3. GIN-GDAKI 
 chunk step in place of completion tickets. GIN-Proxy hands each request to NCCL's CPU proxy thread, which posts it
 (§2.3).
 
-![Who posts and who reports progress](figs/fetch-who.png)
+![Who posts and who reports progress](./figs/fetch-who.png)
 
 *CPU verbs: the CPU posts the reads and a CPU worker reports progress; with the fused wait a 1-thread relay kernel
 copies it into GPU memory, and with per-tile waits the worker stores it there itself, through its GDRCopy mapping, so
@@ -289,7 +289,7 @@ publisher warp) are compared there with the campaign's 0.46%.
 
 ### 4.1 Recompute vs remote fetch
 
-![Cost per user](figs/cost-per-user.png)
+![Cost per user](./figs/cost-per-user.png)
 
 *Per-user cost (request latency ÷ B) of single-user requests (solid) and of batches of 16 (dashed). Remote fetch
 uses the fastest implementation at each point (§4.2). Local hit (grey, batches of 16, per user) is the candidates'
@@ -302,7 +302,7 @@ compute alone, for reference.*
   peak (M, 1k, B = 1) to 51–58% at 16k–32k.
 - **The two cross where attention dominates recompute**:
 
-![Break-even](figs/breakeven.png)
+![Break-even](./figs/breakeven.png)
 
 *Recompute latency ÷ fetch latency per (L, B), fetch by its fastest implementation: red, recompute is faster; blue,
 fetch is faster. Dots: latency break-even per batch size. Dashed line: throughput break-even, where fetch's ceiling
@@ -331,22 +331,35 @@ fetch is faster. Dots: latency break-even per batch size. Dashed line: throughpu
   (~600 Gb/s) would move the break-even to ~4–5k for M (B ≥ 4) and to 0.5k or below for L; 2× (800 Gb/s) to 0.5k or
   below for all three (estimate).
 
+**Why the CPU-verbs per-tile fetch wins or loses.** The paired rerun below uses the same S/M/L grid and fixes the transport at `verbs.t4s.tile` with no GPU relay. Each cell gives measured end-to-end recompute latency divided by fetch latency. Colors identify the measured winner and, when recompute wins, the evidence for the cause. The primary measurements use isolated requests in single-workflow blocks.
+
+![Measured winner and cause of slower remote KV fetch by model, batch size and history length](./figs/rdma-cause-map.png)
+
+Fetch wins at 68 of the 214 measured shapes. At 136, the K/V bytes alone take longer to cross the link at 49.685 GB/s than the measured full recompute takes. In nine others, the bytes fit within recompute time, but both peak-delivery experiments still lose with the current candidate kernels. At S/B1/512 the transfer is hidden and even the local cached forward takes longer than recompute. In the outlined M/B4/4,096 case, the 512 MiB payload requires 10.806 ms at peak, versus 7.354 ms for recompute and 10.916 ms for physical fetch.
+
+The finer sweep covers 68 additional shapes. At S/B1/10,240 physical fetch loses by 3.7 µs, while both peak-delivery controls make fetch faster. At S/B1/9,728 and 9,984 the controls give different winners.
+
+![Finer-sweep cause map](./figs/rdma-cause-map-fine.png)
+
+[Both maps as a PDF](figs/rdma-cause-map.pdf) · [Per-case measurements and timelines](../results/plain_sol_20261207/casebook.html) · [Figure generator](../tools/plot_plain_sol_causes.py)
+
 ### 4.2 The fastest RDMA implementation
 
 **How to read the percentages.** Figures and tables in this section give the latency of an implementation relative to
 a reference (basic CPU verbs unless stated): **negative = lower latency (faster)**, positive = slower. The text says
 "faster" or "slower" instead of a sign.
 
-![Fastest implementation](figs/best-impl.png)
+![Fastest implementation](./figs/best-impl.png)
 
-*Per grid point, the fastest implementation (left) and the fastest that needs no CPU core (right: raw GDAKI or
-GIN-GDAKI), with its latency relative to basic CPU verbs (negative = faster); '≈ basic' = within noise. Candidates at
-every point: basic CPU verbs, and the fused-wait and per-tile implementations of every mechanism with every option
-(GIN-Proxy: the fused wait). Each cell names the candidate with the lowest mean latency, even where another is within
-noise of it: on the left, raw GDAKI per-tile ('raw tile') is faster than CPU verbs per-tile beyond noise only at S 0.5k
-and 1k and M 0.5k with one user and S 0.5k with two users, and ties with it in every other 'raw tile' cell.*
+*Each percentage and cell color show the selected implementation’s mean end-to-end latency change relative to basic CPU
+verbs. Negative values indicate lower latency. ‘≈ basic’ denotes a difference within the 0.46% run-to-run noise threshold.
+The left column compares basic CPU verbs, the fused-wait implementations, and the tuned per-tile implementations.
+In 44 cells, raw GPU per-tile has the lowest mean and no-relay CPU verbs per-tile ties it within noise. These cells show
+‘verbs tile’ and its measured latency reduction. ‘Raw tile’ leads beyond noise for S with one user at 512 or 1,024
+tokens, S with two users at 512, and M with one user at 512. The right column selects the lowest mean among
+the implementations that require no CPU core (raw GDAKI and GIN-GDAKI).*
 
-![Optimizations](figs/opt-ablation.png)
+![Optimizations](./figs/opt-ablation.png)
 
 *All 32 implementations on the smallest requests (0.5k history, one user), where the options matter most: latency
 relative to basic CPU verbs (negative = faster); grey band: run-to-run noise (±0.46%). "All options" = every posting
@@ -487,7 +500,7 @@ Small grid: history 0.5k–4k, B = 1–8.*
 
 ### 4.3 How close to the bound
 
-![Distance to the bound](figs/rdma-vs-bound.png)
+![Distance to the bound](./figs/rdma-vs-bound.png)
 
 *Plain-run latency of basic CPU verbs and of the fastest implementation per point (§4.2's candidates), relative to the
 ideal bound: the larger of the measured local-hit latency (the measured compute alone, all data already local) and the
@@ -549,7 +562,7 @@ two ceilings cross (§4.1), is the best any schedule can reach.
 
 ### 5.2 Capacity within a 100 ms p99 target
 
-![Capacity](figs/capacity.png)
+![Capacity](./figs/capacity.png)
 
 *Users/s per GPU within p99 ≤ 100 ms per history length (fetch: basic CPU verbs); dashed lines: the ceilings. Raw
 GDAKI and GIN-GDAKI served exactly the capacity of CPU verbs at every point where they were measured (Appendix C).*
@@ -573,7 +586,7 @@ GDAKI and GIN-GDAKI served exactly the capacity of CPU verbs at every point wher
   uncertain by a few thousand tokens. Beyond them fetch's shorter requests add to its higher ceiling: at 32k, fetching
   serves 2.2× the users of recompute (M: 22 vs 10 users/s).
 
-![Queueing limit](figs/queueing.png)
+![Queueing limit](./figs/queueing.png)
 
 *Capacity within p99 ≤ 100 ms as a share of the ceiling, for every (config, strategy, history length), against the
 time one request occupies the bottleneck (1 ÷ ceiling). Dashed: the same share for an ideal first-come-first-served
@@ -589,7 +602,7 @@ slightly low and left. Points slightly above the curve are sampling noise.*
 - **Correctness**: every 8th fetched batch's newest request was compared with the KV storage's data pattern (0
   mismatches), and the ring's re-pointed graphs are bit-identical to a plain forward.
 
-![Latency curves](figs/latency-curves.png)
+![Latency curves](./figs/latency-curves.png)
 
 *p99 latency against offered load at 4k and 16k. Each point is one Poisson sample of 5–45 s (a few hundred to
 12,000 requests), so near saturation the p99 of neighbouring points can differ by tens of ms.*
@@ -599,7 +612,7 @@ slightly low and left. Points slightly above the curve are sampling noise.*
 There is no fixed latency budget for this workload, so capacity was also measured at relaxed p99 targets and up to the
 highest load each server sustains before its queue, and with it every request's latency, grows without bound.
 
-![Serving vs latency target](figs/slo-breakeven.png)
+![Serving vs latency target](./figs/slo-breakeven.png)
 
 *Capacity of remote fetch ÷ capacity of recompute per history length, for each latency target. 100 ms: the campaign
 of §5.2 (fetch with basic CPU verbs). Relaxed targets: a second campaign that sweeps every load up to saturation
@@ -647,7 +660,7 @@ time with another job and measures what each side loses. A co-located recompute 
 streams; and shared with the co-located job confined to a green context of 124 SMs, which leaves 8 SMs to the fetch
 server.
 
-![Shared GPU](figs/contention.png)
+![Shared GPU](./figs/contention.png)
 
 *p99 latency of the fetch server against its offered load; CPU verbs (blue) and raw GDAKI (green) overlap in every
 condition.*
@@ -699,7 +712,7 @@ and GIN-Proxy: GPU-initiated puts on a side stream; CPU verbs: the CPU worker, w
 **Durable time** runs from the request's start until a write-then-read fence on every queue pair has returned. Grid:
 M, B = 1/2/4/8 × P = 0–16k × N = 256–8k; every written range was read back and compared (0 mismatched bytes).
 
-![Writes](figs/writes.png)
+![Writes](./figs/writes.png)
 
 *How long the writes stay in flight after the output is ready (durable time − latency), GIN-GDAKI writes, M, per
 batch size B, new tokens per user N and cached prefix P.*
