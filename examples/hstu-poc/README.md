@@ -9,6 +9,8 @@
 - four transports: **CPU verbs**, **GIN-Proxy**, **GIN-GDAKI**, **raw GDAKI** (DOCA GPUNetIO without NCCL)
 - against **recompute**, a **local GPU-memory hit** and **local host H2D**
 
+The [request roofline study](docs/roofline/README.md) compares remote KV fetch and full recompute across models S, M and L, with measured latency, bandwidth projections and reproducible figures.
+
 ## Scope
 - **Workloads:**
   - **R:** history fully cached remotely, C candidates, no new tokens.

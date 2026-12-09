@@ -28,7 +28,7 @@ def fill_pool(E, buf, seed, chunk=1 << 30):
         E.fill_pattern_host(buf[off:off + n], 0, 0, off // 8, seed)
 
 
-def main():
+def main(argv=None, *, run=None):
     ap = argparse.ArgumentParser()
     grid.add_args(ap)
     ap.add_argument("--transport", required=True, choices=["gin", "verbs", "raw"])
@@ -50,7 +50,7 @@ def main():
     ap.add_argument("--spin", action="store_true", help="CPU verbs: the worker busy-polls for requests")
     ap.add_argument("--inline-post", action="store_true", help="CPU verbs: post from the request thread when idle")
     ap.add_argument("--tuned", action="store_true", help="every latency option above that applies to the transport")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     if a.tuned:
         a.zc = a.side_post = a.adapt_ctx = a.spin = a.inline_post = True
     rank, world, local = hd.init()
@@ -106,7 +106,8 @@ def main():
               f"{time.time() - t0:.0f} s: {n} inference + {n} store ranks, pool {a.pool_gb} GB/rank{extra}", flush=True)
     if infer:
         hd.GROUP = infer_group
-        grid.run_grid(a, rank, n, {a.label or a.transport: make, "local_buf": tr.local()}, gpus=n)
+        runner = run or grid.run_grid
+        runner(a, rank, n, {a.label or a.transport: make, "local_buf": tr.local()}, gpus=n)
         hd.GROUP = None
     hd.barrier()
     tr.destroy()

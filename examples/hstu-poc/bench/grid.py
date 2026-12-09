@@ -172,7 +172,7 @@ def timeline_cell(model, cfg, src, fwd, pre, post, tracer, n_req):
     return out, dict(offset_ns=off, cal_spread_ns=int(np.percentile(d, 50) - off), cal_n=int(len(d)))
 
 
-def run_cell(model, cfg, mode, hist, cand, args, extra_sources):
+def run_cell(model, cfg, mode, hist, cand, args, extra_sources, *, record_host_samples=False):
     dev = torch.device("cuda")
     B = len(hist)
     src = None
@@ -306,6 +306,8 @@ def run_cell(model, cfg, mode, hist, cand, args, extra_sources):
         res.update(clock="host", host_mean_ms=float(host.mean()), host_p50_ms=float(np.percentile(host, 50)),
                    host_p99_ms=float(np.percentile(host, 99)), host_min_ms=float(host.min()),
                    host_std_ms=float(host.std(ddof=1)) if n > 1 else 0.0)
+    if record_host_samples and host is not None:
+        res.update(host_samples_ms=host.tolist(), publication_rows=getattr(src, "tile_rows", 0))
     if bad is not None:
         res["check_bad_words"] = bad
     res["eta"] = res["tflops"] / PEAK_TFLOPS
@@ -344,17 +346,18 @@ def add_args(ap):
                     "with a traced copy of the graph (written to <out>.timeline.rank<r>.jsonl)")
 
 
-def main():
+def main(argv=None, *, run=None):
     ap = argparse.ArgumentParser()
     add_args(ap)
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     a.ext, a.seed = None, 0
     rank, world, local = hd.init() if a.sync else (int(os.environ.get("SLURM_PROCID", 0)),
                                                    int(os.environ.get("SLURM_NTASKS", 1)),
                                                    int(os.environ.get("SLURM_LOCALID", 0))
                                                    + int(os.environ.get("HPOC_LOCAL_OFFSET", 0)))
     torch.cuda.set_device(local)
-    run_grid(a, rank, world, {})
+    runner = run or run_grid
+    runner(a, rank, world, {})
 
 
 def run_grid(a, rank, world, extra, gpus=None):

@@ -117,34 +117,66 @@ def sol_recompute(c, B, L, C=256):
     return LAT["t_in"] + sum(o["t"] for o in ops_recompute(c, B, L, C)) + LAT["t_out"]
 
 
-def sol_fetch(c, B, L, C=256, rows=None, per_layer=False, t_rdma=None):
+def sol_fetch(c, B, L, C=256, rows=None, per_layer=False, t_rdma=None, *, payload_bw=None,
+              attention_tile_rows=None, share_ingress_hbm=False, movement_only=False):
     """Fetch SoL: the NIC streams layer after layer (each layer's history from its end, `rows` rows per step; None =
     continuous); the compute chain waits for the tiles it consumes. per_layer: a layer's attention waits for the
-    whole layer. Returns (latency, dict of parts)."""
+    whole layer. payload_bw overrides the effective NIC-to-GPU payload rate in bytes/s for sensitivity studies.
+    attention_tile_rows models the consumer's key tile separately from the publication group.
+    share_ingress_hbm reserves bandwidth for NIC writes while the payload is landing.
+    movement_only retains HBM service and tile dependencies, with zero arithmetic and fixed startup/notification time.
+    Returns (latency, dict of parts)."""
     n, h, H, d = CFG[c]
     t_rdma = LAT["t_rdma"] if t_rdma is None else t_rdma
+    bandwidth = HW["nic"] if payload_bw is None else payload_bw
     ops = ops_fetch(c, B, L, C)
+    t_in, t_out = LAT["t_in"], LAT["t_out"]
+    if movement_only:
+        t_in = t_out = t_rdma = 0.0
+        for o in ops:
+            o["t"] = o["hbm"] / HW["hbm"]
     layer_bytes = B * L * 2 * H * d * E
     rows = rows or max(1, L // 256)            # "continuous": 256 steps per layer
-    steps = math.ceil(L / rows)
-    t = LAT["t_in"] + ops[0]["t"]              # GPU starts, embeds the candidates
+    tile = attention_tile_rows or rows
     t_first = t_rdma
+    xfer = t_rdma + n * layer_bytes / bandwidth
+
+    if share_ingress_hbm and not 0 < bandwidth < HW["hbm"]:
+        raise ValueError("The ingress rate must be positive and below the shared HBM bandwidth")
+
+    def duration(start, operation, count=1, total=1):
+        gpu = operation["t"] * count / total
+        if not share_ingress_hbm:
+            return gpu
+        # An operator can move data throughout its compute window. Integrate available
+        # HBM service before, during and after the stream of incoming NIC writes.
+        hbm = HW["hbm"]
+        demand = operation["hbm"] * count / total
+        before = min(demand, max(0, t_first-start) * hbm)
+        during = min(max(0, xfer-max(start, t_first)), (demand-before)/(hbm-bandwidth))
+        memory_time = (demand + during*bandwidth) / hbm
+        return max(gpu, memory_time)
+
+    t = t_in + duration(t_in, ops[0])
     for o in ops[1:-1]:
         l = o["layer"]
         if o["part"] != "ah":
-            t += o["t"]
+            t += duration(t, o)
             continue
-        land0 = t_first + l * layer_bytes / HW["nic"]
+        land0 = t_first + l * layer_bytes / bandwidth
         if per_layer:
-            t = max(t, land0 + layer_bytes / HW["nic"]) + o["t"]
+            t = max(t, land0 + layer_bytes / bandwidth)
+            t += duration(t, o)
             continue
-        for k in range(steps):
-            r = min(rows, L - k * rows)
-            land = land0 + min(L, (k + 1) * rows) / L * layer_bytes / HW["nic"]
-            t = max(t, land) + o["t"] * r / L
-    t += ops[-1]["t"] + LAT["t_out"]
-    xfer = t_rdma + n * layer_bytes / HW["nic"]
-    comp = LAT["t_in"] + sum(o["t"] for o in ops) + LAT["t_out"]
+        for k in range(math.ceil(L/tile)):
+            start = k*tile
+            end = min(start + tile, L)
+            published = min(L, math.ceil(end/rows) * rows)
+            land = land0 + published / L * layer_bytes / bandwidth
+            t = max(t, land)
+            t += duration(t, o, end-start, L)
+    t += duration(t, ops[-1]) + t_out
+    comp = t_in + sum(o["t"] for o in ops) + t_out
     return t, dict(transfer=xfer, compute=comp, after_last=t - xfer)
 
 

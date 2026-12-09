@@ -1,0 +1,106 @@
+--- a/examples/hstu-poc/attn/hstu_hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp
++++ b/examples/hstu-poc/attn/hstu_hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp
+@@ -506,7 +506,14 @@
+     // mode 4 (CPU verbs, direct): *kv_ready is the worker's 64-bit progress word (seq << 32 | steps) in host-mapped
+     // memory, read over PCIe with system-scope acquire; no relay kernel, no per-request reset
+     // mode 5 (raw GDAKI, post kernel outside the graph): the same 64-bit seq-tagged word in device memory (gpu scope)
+-    const uint32_t kv_want = (kv_tile_mode == 4 || kv_tile_mode == 5) ? *mainloop_params.kv_seq : 0u;
++    // Mode 7: a replay describes consecutive FIFO ring slots and request tags.
++    // Its 64-bit descriptor is written on the compute stream before graph launch.
++    const uint64_t batch_desc = kv_tile_mode == 7
++        ? *reinterpret_cast<const uint64_t*>(mainloop_params.kv_seq) : 0;
++    const uint32_t kv_want = kv_tile_mode == 7 ? static_cast<uint32_t>(batch_desc) + bidb
++        : (kv_tile_mode == 4 || kv_tile_mode == 5) ? *mainloop_params.kv_seq : 0u;
++    const int slot_stride = (mainloop_params.kv_wait_mode >> 24) & 0x7f;
++    const int progress_offset = kv_tile_mode == 7 ? ((batch_desc >> 32) + bidb) * slot_stride : 0;
+     auto tile_wait = [&](int nb) {
+       // mode 6 (raw GDAKI single stream, no publisher): the producer checks the NIC's completion entries itself.
+       // kv_ready: this layer's watch words [steps][nqp] (uint64, written by the request's post kernel, which completed
+@@ -570,7 +577,7 @@
+           }
+         }
+       }
+-      if (kv_tile_mode == 4) {
++      if (kv_tile_mode == 4 || kv_tile_mode == 7) {
+         const int start = nb * static_cast<int>(get<1>(TileShape_MNK{}));
+         if (start < kv_hist_len) {
+           const int need = (kv_hist_len - start + kv_tile_rows - 1) / kv_tile_rows;
+@@ -580,7 +587,7 @@
+             int spins = 0;
+             do {
+               asm volatile("ld.acquire.sys.global.u64 %0, [%1];" : "=l"(p)
+-                           : "l"(reinterpret_cast<const unsigned long long*>(mainloop_params.kv_ready)) : "memory");
++                           : "l"(reinterpret_cast<const unsigned long long*>(mainloop_params.kv_ready) + progress_offset) : "memory");
+               got = (uint32_t)(p >> 32) == kv_want ? (int)(p & 0xffffffffull) : 0;
+               ++spins;
+             } while (got < need);
+--- a/examples/hstu-poc/csrc/bindings.cpp
++++ b/examples/hstu-poc/csrc/bindings.cpp
+@@ -211,14 +211,14 @@
+       .def("progress_gdr_ptr", &VerbsKV::progress_gdr_device_ptr)
+       .def("post_reads_tiled",
+            [](VerbsKV& v, torch::Tensor segs, torch::Tensor layer_ptr, uint32_t seq, int64_t tile_bytes,
+-              int first_layers) {
++              int first_layers, int progress_slot) {
+              TORCH_CHECK(!segs.is_cuda() && segs.scalar_type() == torch::kInt64 && segs.is_contiguous(), "segs cpu int64");
+              TORCH_CHECK(!layer_ptr.is_cuda() && layer_ptr.scalar_type() == torch::kInt32, "layer_ptr cpu int32");
+              TORCH_CHECK(tile_bytes > 0, "tile_bytes > 0");
+              v.post_reads_tiled(segs.data_ptr<int64_t>(), layer_ptr.data_ptr<int>(), (int)layer_ptr.numel() - 1, seq,
+-                                tile_bytes, first_layers);
+-           },
+-           py::arg("segs"), py::arg("layer_ptr"), py::arg("seq"), py::arg("tile_bytes"), py::arg("first_layers") = 0)
++                                tile_bytes, first_layers, progress_slot);
++           },
++           py::arg("segs"), py::arg("layer_ptr"), py::arg("seq"), py::arg("tile_bytes"), py::arg("first_layers") = 0, py::arg("progress_slot") = 0)
+       .def("post_rest", &VerbsKV::post_rest)
+       .def("set_inline_post", &VerbsKV::set_inline_post)
+       .def("set_trace", &VerbsKV::set_trace)
+--- a/examples/hstu-poc/csrc/verbs_kv.cpp
++++ b/examples/hstu-poc/csrc/verbs_kv.cpp
+@@ -48,6 +48,7 @@
+   // tiled reads (per-tile waits): every segment split into chunks of tile_bytes posted from its END backwards (the
+   // attention consumes key blocks last-to-first); step k of a layer = chunk k of every segment of the layer
+   int64_t tile_bytes = 0;
++  int progress_slot = 0;  // GPU progress words are laid out [slot][layer].
+   std::vector<std::vector<int>> step_cnt;
+   std::vector<int> n_steps;
+ };
+@@ -261,7 +262,7 @@
+           // order: seq, the high DW, never shows ahead of its steps), then sfence to push it out at once instead of
+           // at the next serializing event
+           std::atomic_thread_fence(std::memory_order_release);
+-          p->prog_gdr[l] = w;
++          p->prog_gdr[j.progress_slot * j.n_layers + l] = w;
+           _mm_sfence();
+         }
+         // the host word too (off the critical path once the GPU word is out): relay and direct sources on this
+@@ -710,7 +711,9 @@
+ }
+
+ void VerbsKV::post_reads_tiled(const int64_t* segs, const int* layer_ptr, int n_layers, uint32_t seq,
+-                               int64_t tile_bytes, int first_layers) {
++                               int64_t tile_bytes, int first_layers, int progress_slot) {
++  if (progress_slot < 0 || (static_cast<int64_t>(progress_slot) + 1) * n_layers > 65536 / sizeof(uint64_t))
++    throw std::runtime_error("verbs: slot progress exceeds the GDRCopy page");
+   if (n_layers > p_->max_layers) throw std::runtime_error("verbs: too many layers");
+   if (p_->pend.active) throw std::runtime_error("verbs: post_rest() of the previous split request missing");
+   Job j;
+@@ -719,6 +722,7 @@
+   j.segs.assign(segs, segs + 4 * (size_t)layer_ptr[n_layers]);
+   j.seq = seq;
+   j.tile_bytes = tile_bytes;
++  j.progress_slot = progress_slot;
+   if (p_->inline_post && p_->done.load() == p_->submitted) {
+     if (first_layers > 0 && first_layers < n_layers) {
+       // split: post the first layers now, the rest in post_rest() after the caller launched the graph
+--- a/examples/hstu-poc/csrc/verbs_kv.h
++++ b/examples/hstu-poc/csrc/verbs_kv.h
+@@ -39,7 +39,7 @@
+   // the worker, which polls at once; post_rest() then posts the remaining layers from the calling thread (after the
+   // caller has launched the request's graph). Without inline posting the worker posts everything as before.
+   void post_reads_tiled(const int64_t* segs, const int* layer_ptr, int n_layers, uint32_t seq, int64_t tile_bytes,
+-                        int first_layers = 0);
++                        int first_layers = 0, int progress_slot = 0);
+   void post_rest();
+   // segs: host array of 4 x int64 {remote offset, local offset, bytes, tag}; layer_ptr: [n_layers + 1]
+   void post_reads(const int64_t* segs, const int* layer_ptr, int n_layers, uint32_t seq);
