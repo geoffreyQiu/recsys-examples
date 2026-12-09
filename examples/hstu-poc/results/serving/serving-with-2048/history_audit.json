@@ -1,0 +1,25 @@
+{
+  "history_tokens": 2048,
+  "primary_runs": 660,
+  "primary_request_errors": 0,
+  "primary_screening_runs": 81,
+  "primary_screening_request_errors": 0,
+  "dense": {
+    "cases": 3,
+    "new_loads": 57,
+    "new_runs": 315,
+    "anchor_groups": 6,
+    "screening_runs": 38,
+    "screen_errors": 0,
+    "measured_requests": 2050110,
+    "sent": 2203265,
+    "completed": 2203265,
+    "error_runs": 0,
+    "unstable_runs": 0,
+    "targets": 87,
+    "plotted": 125,
+    "job_ids": [
+      "6761351"
+    ]
+  }
+}

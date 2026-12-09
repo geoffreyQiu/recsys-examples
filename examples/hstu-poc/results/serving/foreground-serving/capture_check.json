@@ -1,0 +1,50 @@
+{
+  "allocation": "6766497",
+  "node": "eos0234",
+  "local_device": 1,
+  "case": "L-8192",
+  "mode": "queries_pos",
+  "max_batch_size": 4,
+  "method": "bench/util_capture_check.py",
+  "errors_by_lane_with_shared_capture_handle": [
+    [
+      2,
+      24
+    ],
+    [
+      0,
+      24
+    ],
+    [
+      2,
+      24
+    ],
+    [
+      0,
+      24
+    ]
+  ],
+  "errors_by_lane_with_distinct_capture_handles": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "primary_capture_handle": 18468112,
+  "secondary_capture_handles_tested": [
+    18468112,
+    19168432
+  ]
+}

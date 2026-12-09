@@ -1,0 +1,20 @@
+{
+  "compared": 575,
+  "near99": 0,
+  "at100": 0,
+  "paired": 571,
+  "wins_gt5": 372,
+  "losses_gt5": 0,
+  "median_paired_delta_pct": 13.712023541231911,
+  "max_tuned_pre_busy_pct": 98.61536024114422,
+  "schedulers": {
+    "burst": 348,
+    "lead": 86,
+    "eager": 141
+  },
+  "modes": {
+    "rows_pos": 124,
+    "queries_pos": 421,
+    "queries": 30
+  }
+}

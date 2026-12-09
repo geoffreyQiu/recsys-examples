@@ -1,0 +1,217 @@
+version,case,mode,scheduler,runs,wrong_runs,request_errors,completed
+initial,L-1024,queries_pos,burst,12,12,3563,16374
+initial,L-1024,queries_pos,eager,12,0,0,16374
+initial,L-1024,queries_pos,lead,8,0,0,11242
+initial,L-1024,stock,burst,12,12,4935,16374
+initial,L-1024,stock,eager,12,0,0,16374
+initial,L-1024,stock,lead,8,0,0,11242
+initial,L-16384,queries_pos,burst,16,14,655,1064
+initial,L-16384,queries_pos,eager,16,0,0,1064
+initial,L-16384,queries_pos,lead,8,0,0,532
+initial,L-16384,stock,burst,16,14,557,1064
+initial,L-16384,stock,eager,16,0,0,1064
+initial,L-16384,stock,lead,8,0,0,532
+initial,L-2048,queries,burst,14,12,1567,9698
+initial,L-2048,queries,eager,14,0,0,9698
+initial,L-2048,queries,lead,8,0,0,5870
+initial,L-2048,stock,burst,14,12,1877,9698
+initial,L-2048,stock,eager,14,0,0,9698
+initial,L-2048,stock,lead,8,0,0,5870
+initial,L-32768,queries_pos,burst,12,11,299,486
+initial,L-32768,queries_pos,eager,12,0,0,486
+initial,L-32768,queries_pos,lead,8,0,0,318
+initial,L-32768,stock,burst,12,11,197,486
+initial,L-32768,stock,eager,12,0,0,486
+initial,L-32768,stock,lead,8,0,0,318
+initial,L-4096,queries_pos,burst,14,10,1308,4650
+initial,L-4096,queries_pos,eager,14,0,0,4650
+initial,L-4096,queries_pos,lead,8,0,0,2814
+initial,L-4096,stock,burst,14,10,867,4650
+initial,L-4096,stock,eager,14,0,0,4650
+initial,L-4096,stock,lead,8,0,0,2814
+initial,L-8192,queries_pos,burst,14,13,1087,2062
+initial,L-8192,queries_pos,eager,14,0,0,2062
+initial,L-8192,queries_pos,lead,8,0,0,1242
+initial,L-8192,stock,burst,14,14,859,2062
+initial,L-8192,stock,eager,14,0,0,2062
+initial,L-8192,stock,lead,8,0,0,1242
+initial,M-1024,rows_pos,burst,14,0,0,55558
+initial,M-1024,rows_pos,eager,14,0,0,55558
+initial,M-1024,rows_pos,lead,8,0,0,28396
+initial,M-1024,stock,burst,14,0,0,55558
+initial,M-1024,stock,eager,14,0,0,55558
+initial,M-1024,stock,lead,8,0,0,28396
+initial,M-16384,queries_pos,burst,14,13,1501,2188
+initial,M-16384,queries_pos,eager,14,0,0,2188
+initial,M-16384,queries_pos,lead,8,0,0,1136
+initial,M-16384,stock,burst,14,13,1459,2188
+initial,M-16384,stock,eager,14,0,0,2188
+initial,M-16384,stock,lead,8,0,0,1136
+initial,M-2048,rows_pos,burst,14,0,0,28012
+initial,M-2048,rows_pos,eager,14,0,0,28012
+initial,M-2048,rows_pos,lead,8,0,0,15524
+initial,M-2048,stock,burst,14,0,0,28012
+initial,M-2048,stock,eager,14,0,0,28012
+initial,M-2048,stock,lead,8,0,0,15524
+initial,M-32768,queries_pos,burst,16,14,517,828
+initial,M-32768,queries_pos,eager,16,0,0,828
+initial,M-32768,queries_pos,lead,8,0,0,414
+initial,M-32768,stock,burst,16,13,465,828
+initial,M-32768,stock,eager,16,0,0,828
+initial,M-32768,stock,lead,8,0,0,414
+initial,M-4096,rows_pos,burst,12,11,865,11414
+initial,M-4096,rows_pos,eager,12,0,0,11414
+initial,M-4096,rows_pos,lead,8,0,0,7096
+initial,M-4096,stock,burst,12,11,374,11414
+initial,M-4096,stock,eager,12,0,0,11414
+initial,M-4096,stock,lead,8,0,0,7096
+initial,M-8192,queries_pos,burst,14,10,545,4868
+initial,M-8192,queries_pos,eager,14,0,0,4868
+initial,M-8192,queries_pos,lead,8,0,0,2946
+initial,M-8192,stock,burst,14,10,835,4868
+initial,M-8192,stock,eager,14,0,0,4868
+initial,M-8192,stock,lead,8,0,0,2946
+initial,S-1024,rows_pos,burst,12,0,0,250246
+initial,S-1024,rows_pos,eager,12,0,0,250246
+initial,S-1024,rows_pos,lead,8,0,0,142114
+initial,S-1024,stock,burst,12,0,0,250246
+initial,S-1024,stock,eager,12,0,0,250246
+initial,S-1024,stock,lead,8,0,0,142114
+initial,S-16384,queries_pos,burst,12,12,2170,8456
+initial,S-16384,queries_pos,eager,12,0,0,8456
+initial,S-16384,queries_pos,lead,8,0,0,5478
+initial,S-16384,stock,burst,12,10,605,8456
+initial,S-16384,stock,eager,12,0,0,8456
+initial,S-16384,stock,lead,8,0,0,5478
+initial,S-2048,rows_pos,burst,16,0,0,151380
+initial,S-2048,rows_pos,eager,16,0,0,151380
+initial,S-2048,rows_pos,lead,8,0,0,75690
+initial,S-2048,stock,burst,16,0,0,151380
+initial,S-2048,stock,eager,16,0,0,151380
+initial,S-2048,stock,lead,8,0,0,75690
+initial,S-32768,queries_pos,burst,16,14,1580,3456
+initial,S-32768,queries_pos,eager,16,0,0,3456
+initial,S-32768,queries_pos,lead,8,0,0,1728
+initial,S-32768,stock,burst,16,15,1352,3456
+initial,S-32768,stock,eager,16,0,0,3456
+initial,S-32768,stock,lead,8,0,0,1728
+initial,S-4096,rows_pos,burst,14,0,0,66036
+initial,S-4096,rows_pos,eager,14,0,0,66036
+initial,S-4096,rows_pos,lead,8,0,0,36598
+initial,S-4096,stock,burst,14,0,0,66036
+initial,S-4096,stock,eager,14,0,0,66036
+initial,S-4096,stock,lead,8,0,0,36598
+initial,S-8192,queries_pos,burst,14,12,2378,27520
+initial,S-8192,queries_pos,eager,14,0,0,27520
+initial,S-8192,queries_pos,lead,8,0,0,15252
+initial,S-8192,stock,burst,14,10,3241,27520
+initial,S-8192,stock,eager,14,0,0,27520
+initial,S-8192,stock,lead,8,0,0,15252
+stream-local capture,L-1024,queries_pos,burst,12,0,0,16374
+stream-local capture,L-1024,queries_pos,eager,12,0,0,16374
+stream-local capture,L-1024,queries_pos,lead,8,0,0,11242
+stream-local capture,L-1024,stock,burst,12,0,0,16374
+stream-local capture,L-1024,stock,eager,12,0,0,16374
+stream-local capture,L-1024,stock,lead,8,0,0,11242
+stream-local capture,L-16384,queries_pos,burst,16,0,0,1064
+stream-local capture,L-16384,queries_pos,eager,16,0,0,1064
+stream-local capture,L-16384,queries_pos,lead,8,0,0,532
+stream-local capture,L-16384,stock,burst,16,0,0,1064
+stream-local capture,L-16384,stock,eager,16,0,0,1064
+stream-local capture,L-16384,stock,lead,8,0,0,532
+stream-local capture,L-2048,queries,burst,14,0,0,9698
+stream-local capture,L-2048,queries,eager,14,0,0,9698
+stream-local capture,L-2048,queries,lead,8,0,0,5870
+stream-local capture,L-2048,stock,burst,14,0,0,9698
+stream-local capture,L-2048,stock,eager,14,0,0,9698
+stream-local capture,L-2048,stock,lead,8,0,0,5870
+stream-local capture,L-32768,queries_pos,burst,12,0,0,486
+stream-local capture,L-32768,queries_pos,eager,12,0,0,486
+stream-local capture,L-32768,queries_pos,lead,8,0,0,318
+stream-local capture,L-32768,stock,burst,12,0,0,486
+stream-local capture,L-32768,stock,eager,12,0,0,486
+stream-local capture,L-32768,stock,lead,8,0,0,318
+stream-local capture,L-4096,queries_pos,burst,14,0,0,4650
+stream-local capture,L-4096,queries_pos,eager,14,0,0,4650
+stream-local capture,L-4096,queries_pos,lead,8,0,0,2814
+stream-local capture,L-4096,stock,burst,14,0,0,4650
+stream-local capture,L-4096,stock,eager,14,0,0,4650
+stream-local capture,L-4096,stock,lead,8,0,0,2814
+stream-local capture,L-8192,queries_pos,burst,14,0,0,2062
+stream-local capture,L-8192,queries_pos,eager,14,0,0,2062
+stream-local capture,L-8192,queries_pos,lead,8,0,0,1242
+stream-local capture,L-8192,stock,burst,14,0,0,2062
+stream-local capture,L-8192,stock,eager,14,0,0,2062
+stream-local capture,L-8192,stock,lead,8,0,0,1242
+stream-local capture,M-1024,rows_pos,burst,14,0,0,55558
+stream-local capture,M-1024,rows_pos,eager,14,0,0,55558
+stream-local capture,M-1024,rows_pos,lead,8,0,0,28396
+stream-local capture,M-1024,stock,burst,14,0,0,55558
+stream-local capture,M-1024,stock,eager,14,0,0,55558
+stream-local capture,M-1024,stock,lead,8,0,0,28396
+stream-local capture,M-16384,queries_pos,burst,14,0,0,2188
+stream-local capture,M-16384,queries_pos,eager,14,0,0,2188
+stream-local capture,M-16384,queries_pos,lead,8,0,0,1136
+stream-local capture,M-16384,stock,burst,14,0,0,2188
+stream-local capture,M-16384,stock,eager,14,0,0,2188
+stream-local capture,M-16384,stock,lead,8,0,0,1136
+stream-local capture,M-2048,rows_pos,burst,14,0,0,28012
+stream-local capture,M-2048,rows_pos,eager,14,0,0,28012
+stream-local capture,M-2048,rows_pos,lead,8,0,0,15524
+stream-local capture,M-2048,stock,burst,14,0,0,28012
+stream-local capture,M-2048,stock,eager,14,0,0,28012
+stream-local capture,M-2048,stock,lead,8,0,0,15524
+stream-local capture,M-32768,queries_pos,burst,16,0,0,828
+stream-local capture,M-32768,queries_pos,eager,16,0,0,828
+stream-local capture,M-32768,queries_pos,lead,8,0,0,414
+stream-local capture,M-32768,stock,burst,16,0,0,828
+stream-local capture,M-32768,stock,eager,16,0,0,828
+stream-local capture,M-32768,stock,lead,8,0,0,414
+stream-local capture,M-4096,rows_pos,burst,12,0,0,11414
+stream-local capture,M-4096,rows_pos,eager,12,0,0,11414
+stream-local capture,M-4096,rows_pos,lead,8,0,0,7096
+stream-local capture,M-4096,stock,burst,12,0,0,11414
+stream-local capture,M-4096,stock,eager,12,0,0,11414
+stream-local capture,M-4096,stock,lead,8,0,0,7096
+stream-local capture,M-8192,queries_pos,burst,14,0,0,4868
+stream-local capture,M-8192,queries_pos,eager,14,0,0,4868
+stream-local capture,M-8192,queries_pos,lead,8,0,0,2946
+stream-local capture,M-8192,stock,burst,14,0,0,4868
+stream-local capture,M-8192,stock,eager,14,0,0,4868
+stream-local capture,M-8192,stock,lead,8,0,0,2946
+stream-local capture,S-1024,rows_pos,burst,12,0,0,250246
+stream-local capture,S-1024,rows_pos,eager,12,0,0,250246
+stream-local capture,S-1024,rows_pos,lead,8,0,0,142114
+stream-local capture,S-1024,stock,burst,12,0,0,250246
+stream-local capture,S-1024,stock,eager,12,0,0,250246
+stream-local capture,S-1024,stock,lead,8,0,0,142114
+stream-local capture,S-16384,queries_pos,burst,12,0,0,8456
+stream-local capture,S-16384,queries_pos,eager,12,0,0,8456
+stream-local capture,S-16384,queries_pos,lead,8,0,0,5478
+stream-local capture,S-16384,stock,burst,12,0,0,8456
+stream-local capture,S-16384,stock,eager,12,0,0,8456
+stream-local capture,S-16384,stock,lead,8,0,0,5478
+stream-local capture,S-2048,rows_pos,burst,16,0,0,151380
+stream-local capture,S-2048,rows_pos,eager,16,0,0,151380
+stream-local capture,S-2048,rows_pos,lead,8,0,0,75690
+stream-local capture,S-2048,stock,burst,16,0,0,151380
+stream-local capture,S-2048,stock,eager,16,0,0,151380
+stream-local capture,S-2048,stock,lead,8,0,0,75690
+stream-local capture,S-32768,queries_pos,burst,16,0,0,3456
+stream-local capture,S-32768,queries_pos,eager,16,0,0,3456
+stream-local capture,S-32768,queries_pos,lead,8,0,0,1728
+stream-local capture,S-32768,stock,burst,16,0,0,3456
+stream-local capture,S-32768,stock,eager,16,0,0,3456
+stream-local capture,S-32768,stock,lead,8,0,0,1728
+stream-local capture,S-4096,rows_pos,burst,14,0,0,66036
+stream-local capture,S-4096,rows_pos,eager,14,0,0,66036
+stream-local capture,S-4096,rows_pos,lead,8,0,0,36598
+stream-local capture,S-4096,stock,burst,14,0,0,66036
+stream-local capture,S-4096,stock,eager,14,0,0,66036
+stream-local capture,S-4096,stock,lead,8,0,0,36598
+stream-local capture,S-8192,queries_pos,burst,14,0,0,27520
+stream-local capture,S-8192,queries_pos,eager,14,0,0,27520
+stream-local capture,S-8192,queries_pos,lead,8,0,0,15252
+stream-local capture,S-8192,stock,burst,14,0,0,27520
+stream-local capture,S-8192,stock,eager,14,0,0,27520
+stream-local capture,S-8192,stock,lead,8,0,0,15252

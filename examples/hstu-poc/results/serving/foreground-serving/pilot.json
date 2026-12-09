@@ -1,0 +1,5408 @@
+{
+  "L-1024": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 1.4189759492874146,
+      "compute_ms": {
+        "1": 1.4073920249938965,
+        "2": 2.3314878940582275,
+        "4": 4.525152206420898
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 3.890968647552294,
+          "errors": 0,
+          "stable": true,
+          "achieved": 164.5
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 3.8931509412355845,
+          "errors": 0,
+          "stable": true,
+          "achieved": 164.5
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 7.031811339502578,
+          "errors": 0,
+          "stable": true,
+          "achieved": 498.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 7.243903638372677,
+          "errors": 0,
+          "stable": true,
+          "achieved": 498.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 17.789669650775224,
+          "errors": 0,
+          "stable": true,
+          "achieved": 752.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 18.66434460045726,
+          "errors": 0,
+          "stable": true,
+          "achieved": 752.0
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 1.3960000276565552,
+      "compute_ms": {
+        "1": 1.3889280557632446,
+        "2": 2.2760000228881836,
+        "4": 4.364128112792969
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 3.8379409888289997,
+          "errors": 0,
+          "stable": true,
+          "achieved": 164.5
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 3.845943610882027,
+          "errors": 0,
+          "stable": true,
+          "achieved": 164.5
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 6.682352333982831,
+          "errors": 0,
+          "stable": true,
+          "achieved": 498.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 6.970124491999403,
+          "errors": 0,
+          "stable": true,
+          "achieved": 498.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 16.009510913785633,
+          "errors": 0,
+          "stable": true,
+          "achieved": 752.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 16.370570568826597,
+          "errors": 0,
+          "stable": true,
+          "achieved": 752.0
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 1.4051519632339478,
+      "compute_ms": {
+        "1": 1.3900799751281738,
+        "2": 2.281599998474121,
+        "4": 4.40169620513916
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 3.8431646933309858,
+          "errors": 0,
+          "stable": true,
+          "achieved": 164.5
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 3.844281535362465,
+          "errors": 0,
+          "stable": true,
+          "achieved": 164.5
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 6.647921338399296,
+          "errors": 0,
+          "stable": true,
+          "achieved": 498.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 7.013884634288505,
+          "errors": 0,
+          "stable": true,
+          "achieved": 498.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 15.951950173421606,
+          "errors": 0,
+          "stable": true,
+          "achieved": 752.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 16.766242627436934,
+          "errors": 0,
+          "stable": true,
+          "achieved": 752.0
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 1.3948479890823364,
+      "compute_ms": {
+        "1": 1.3911360502243042,
+        "2": 2.3168320655822754,
+        "4": 4.506271839141846
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 3.8454963897816965,
+          "errors": 0,
+          "stable": true,
+          "achieved": 164.5
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 3.8359858912877867,
+          "errors": 0,
+          "stable": true,
+          "achieved": 164.5
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 6.8668993736630135,
+          "errors": 0,
+          "stable": true,
+          "achieved": 498.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 7.135071042502777,
+          "errors": 0,
+          "stable": true,
+          "achieved": 498.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 17.50272124813016,
+          "errors": 0,
+          "stable": true,
+          "achieved": 752.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 18.354966653333538,
+          "errors": 0,
+          "stable": true,
+          "achieved": 752.0
+        }
+      ]
+    },
+    "queries_pos": {
+      "errors": 0,
+      "service1_ms": 1.3783680200576782,
+      "compute_ms": {
+        "1": 1.3789759874343872,
+        "2": 2.2677440643310547,
+        "4": 4.3559041023254395
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 3.7890925982497756,
+          "errors": 0,
+          "stable": true,
+          "achieved": 164.5
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 3.7884182182602713,
+          "errors": 0,
+          "stable": true,
+          "achieved": 164.5
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 6.505478344579583,
+          "errors": 0,
+          "stable": true,
+          "achieved": 498.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 6.931912643412607,
+          "errors": 0,
+          "stable": true,
+          "achieved": 498.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 15.718478328144954,
+          "errors": 0,
+          "stable": true,
+          "achieved": 752.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 16.31892994979144,
+          "errors": 0,
+          "stable": true,
+          "achieved": 752.0
+        }
+      ]
+    }
+  },
+  "L-16384": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 27.046144485473633,
+      "compute_ms": {
+        "1": 25.85759925842285,
+        "2": 51.8078727722168,
+        "4": 104.52454376220703,
+        "8": 209.63180541992188
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 42.96506862064708,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.9256242526680145
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 43.14034235223081,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.9256242526680145
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 59.02678602658003,
+          "errors": 0,
+          "stable": true,
+          "achieved": 20.95126744572946
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 59.378207074195174,
+          "errors": 0,
+          "stable": true,
+          "achieved": 20.950191914030665
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 165.60244339236547,
+          "errors": 0,
+          "stable": true,
+          "achieved": 31.31663647478861
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 155.30090495901922,
+          "errors": 0,
+          "stable": true,
+          "achieved": 31.31831585666103
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 24.46272087097168,
+      "compute_ms": {
+        "1": 23.987232208251953,
+        "2": 47.880096435546875,
+        "4": 97.55331420898438,
+        "8": 192.48153686523438
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 39.73523576419685,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.9256242526680145
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 39.7936553021602,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.9256242526680145
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 53.24131546738584,
+          "errors": 0,
+          "stable": true,
+          "achieved": 20.966824643960564
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 53.42805745858725,
+          "errors": 0,
+          "stable": true,
+          "achieved": 20.967956171685813
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 138.1267376733097,
+          "errors": 0,
+          "stable": true,
+          "achieved": 31.371461162912425
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 126.62642749682811,
+          "errors": 0,
+          "stable": true,
+          "achieved": 31.367204541171414
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 26.122207641601562,
+      "compute_ms": {
+        "1": 25.266815185546875,
+        "2": 50.65087890625,
+        "4": 103.96717071533203,
+        "8": 206.10028076171875
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 42.01315378562432,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.9256242526680145
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 42.3649889012042,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.9256242526680145
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 57.79789436805088,
+          "errors": 0,
+          "stable": true,
+          "achieved": 20.954192824821117
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 56.795746289063516,
+          "errors": 0,
+          "stable": true,
+          "achieved": 20.95563843360055
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 157.10154456503244,
+          "errors": 0,
+          "stable": true,
+          "achieved": 31.329024372009098
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 148.26116317841033,
+          "errors": 0,
+          "stable": true,
+          "achieved": 31.32546565769485
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 26.575584411621094,
+      "compute_ms": {
+        "1": 25.909503936767578,
+        "2": 51.98863983154297,
+        "4": 105.09113311767578,
+        "8": 210.0590362548828
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 43.25778249094147,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.9256242526680145
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 42.94822164021317,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.9256242526680145
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 59.04192111193764,
+          "errors": 0,
+          "stable": true,
+          "achieved": 20.95165043157801
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 58.93450480857494,
+          "errors": 0,
+          "stable": true,
+          "achieved": 20.951861558559386
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 162.93394546441291,
+          "errors": 0,
+          "stable": true,
+          "achieved": 31.311331271473303
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 155.72716293115909,
+          "errors": 0,
+          "stable": true,
+          "achieved": 31.31122583963108
+        }
+      ]
+    },
+    "queries_pos": {
+      "errors": 0,
+      "service1_ms": 24.377344131469727,
+      "compute_ms": {
+        "1": 24.13750457763672,
+        "2": 47.67772674560547,
+        "4": 97.86624145507812,
+        "8": 190.8632354736328
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 39.70767643211294,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.9256242526680145
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 39.672767356055566,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.9256242526680145
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 52.874148240881304,
+          "errors": 0,
+          "stable": true,
+          "achieved": 20.968596329570023
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 53.15824255893033,
+          "errors": 0,
+          "stable": true,
+          "achieved": 20.9686285412839
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 137.42954862537707,
+          "errors": 0,
+          "stable": true,
+          "achieved": 31.366182283260503
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 127.09196148863805,
+          "errors": 0,
+          "stable": true,
+          "achieved": 31.377548535475583
+        }
+      ]
+    }
+  },
+  "L-2048": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 2.4566080570220947,
+      "compute_ms": {
+        "1": 2.285599946975708,
+        "2": 4.436639785766602,
+        "4": 8.275424003601074,
+        "8": 16.323488235473633
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 6.177329216291285,
+          "errors": 0,
+          "stable": true,
+          "achieved": 86.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 5.4718535243898225,
+          "errors": 0,
+          "stable": true,
+          "achieved": 86.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 11.353484717038937,
+          "errors": 0,
+          "stable": true,
+          "achieved": 260.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 11.347723285508819,
+          "errors": 0,
+          "stable": true,
+          "achieved": 260.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 25.712822824136282,
+          "errors": 0,
+          "stable": true,
+          "achieved": 392.2755738550625
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 26.97843919638229,
+          "errors": 0,
+          "stable": true,
+          "achieved": 392.2101782414876
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 2.3590400218963623,
+      "compute_ms": {
+        "1": 2.232095956802368,
+        "2": 4.262495994567871,
+        "4": 7.97219181060791,
+        "8": 15.655072212219238
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 5.898584049566737,
+          "errors": 0,
+          "stable": true,
+          "achieved": 86.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 5.199607185962756,
+          "errors": 0,
+          "stable": true,
+          "achieved": 86.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 10.87762812428086,
+          "errors": 0,
+          "stable": true,
+          "achieved": 260.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 10.883725887824811,
+          "errors": 0,
+          "stable": true,
+          "achieved": 260.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 20.633610447520173,
+          "errors": 0,
+          "stable": true,
+          "achieved": 392.3693106127289
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 23.13994824812903,
+          "errors": 0,
+          "stable": true,
+          "achieved": 392.3158912402389
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 2.3631680011749268,
+      "compute_ms": {
+        "1": 2.2322559356689453,
+        "2": 4.315616130828857,
+        "4": 8.007424354553223,
+        "8": 15.875040054321289
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 5.96743287881752,
+          "errors": 0,
+          "stable": true,
+          "achieved": 86.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 5.215495764454041,
+          "errors": 0,
+          "stable": true,
+          "achieved": 86.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 10.910377251411816,
+          "errors": 0,
+          "stable": true,
+          "achieved": 260.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 10.874816452114871,
+          "errors": 0,
+          "stable": true,
+          "achieved": 260.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 22.76552078136965,
+          "errors": 0,
+          "stable": true,
+          "achieved": 392.39058286174446
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 24.12786825754465,
+          "errors": 0,
+          "stable": true,
+          "achieved": 392.30541631519014
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 2.417855978012085,
+      "compute_ms": {
+        "1": 2.2640318870544434,
+        "2": 4.4134721755981445,
+        "4": 8.285280227661133,
+        "8": 16.1496639251709
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 6.092642154683447,
+          "errors": 0,
+          "stable": true,
+          "achieved": 86.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 5.352385878971924,
+          "errors": 0,
+          "stable": true,
+          "achieved": 86.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 11.147767588337427,
+          "errors": 0,
+          "stable": true,
+          "achieved": 260.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 11.160941375493547,
+          "errors": 0,
+          "stable": true,
+          "achieved": 260.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 25.57068919065339,
+          "errors": 0,
+          "stable": true,
+          "achieved": 392.2997121677431
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 26.240811944705182,
+          "errors": 0,
+          "stable": true,
+          "achieved": 392.25192790473363
+        }
+      ]
+    },
+    "queries_pos": {
+      "errors": 0,
+      "service1_ms": 2.3814399242401123,
+      "compute_ms": {
+        "1": 2.2152318954467773,
+        "2": 4.24832010269165,
+        "4": 7.942751884460449,
+        "8": 15.607359886169434
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 5.858858332642442,
+          "errors": 0,
+          "stable": true,
+          "achieved": 86.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 5.163490049484332,
+          "errors": 0,
+          "stable": true,
+          "achieved": 86.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 10.736563872042144,
+          "errors": 0,
+          "stable": true,
+          "achieved": 260.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 10.791471183029028,
+          "errors": 0,
+          "stable": true,
+          "achieved": 260.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 20.52762713271946,
+          "errors": 0,
+          "stable": true,
+          "achieved": 392.4227313804027
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 22.71713151166501,
+          "errors": 0,
+          "stable": true,
+          "achieved": 392.35603457246583
+        }
+      ]
+    }
+  },
+  "L-32768": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 79.2733154296875,
+      "compute_ms": {
+        "1": 77.14141082763672,
+        "2": 156.37657165527344,
+        "4": 315.85693359375
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 139.4812170809357,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2.2535069573254694
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 139.95482650094092,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2.2535069573254694
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 170.98187970255375,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.807097787754947
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 170.13516239963346,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.806469867902832
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 381.12817274901045,
+          "errors": 0,
+          "stable": true,
+          "achieved": 10.21029350034481
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 383.7325489919722,
+          "errors": 0,
+          "stable": true,
+          "achieved": 10.211348398621196
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 72.75020599365234,
+      "compute_ms": {
+        "1": 70.29523468017578,
+        "2": 141.51939392089844,
+        "4": 285.8709411621094
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 126.42360369998389,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2.2535069573254694
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 125.21523619161346,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2.2535069573254694
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 148.637081951566,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.814100811032692
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 148.17938664458873,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.814923387712875
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 275.001136245971,
+          "errors": 0,
+          "stable": true,
+          "achieved": 10.227006823071969
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 275.0618326487685,
+          "errors": 0,
+          "stable": true,
+          "achieved": 10.229139530934358
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 78.87718200683594,
+      "compute_ms": {
+        "1": 76.46044921875,
+        "2": 154.93894958496094,
+        "4": 312.15283203125
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 137.97858212815956,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2.2535069573254694
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 138.6305498259364,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2.2535069573254694
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 168.252981168881,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.808335567757174
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 168.40745707067535,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.810097501616684
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 365.6775252873167,
+          "errors": 0,
+          "stable": true,
+          "achieved": 10.210592417567062
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 369.0394678155981,
+          "errors": 0,
+          "stable": true,
+          "achieved": 10.211082025624066
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 79.56288146972656,
+      "compute_ms": {
+        "1": 77.33695983886719,
+        "2": 155.74972534179688,
+        "4": 316.3304138183594
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 139.73517161884703,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2.2535069573254694
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 138.43676267980956,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2.2535069573254694
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 170.21255482478873,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.809132641161106
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 171.19322636189744,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.807835832245377
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 380.47881769860123,
+          "errors": 0,
+          "stable": true,
+          "achieved": 10.209053653365803
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 383.12076589354274,
+          "errors": 0,
+          "stable": true,
+          "achieved": 10.20981221070411
+        }
+      ]
+    },
+    "queries_pos": {
+      "errors": 0,
+      "service1_ms": 72.77629089355469,
+      "compute_ms": {
+        "1": 70.6962890625,
+        "2": 141.2803497314453,
+        "4": 287.12530517578125
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 125.66598131179236,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2.2535069573254694
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 124.49212566690878,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2.2535069573254694
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 148.03711276730704,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.814831316406985
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 147.1708341245185,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6.814668772440899
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 274.07144084672575,
+          "errors": 0,
+          "stable": true,
+          "achieved": 10.23075526870457
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 276.7240247722449,
+          "errors": 0,
+          "stable": true,
+          "achieved": 10.227192900288173
+        }
+      ]
+    }
+  },
+  "L-4096": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 5.0423359870910645,
+      "compute_ms": {
+        "1": 4.752768039703369,
+        "2": 8.681599617004395,
+        "4": 17.37081527709961
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 9.731043247216476,
+          "errors": 0,
+          "stable": true,
+          "achieved": 41.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 9.725610871742575,
+          "errors": 0,
+          "stable": true,
+          "achieved": 41.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 30.36117988352453,
+          "errors": 0,
+          "stable": true,
+          "achieved": 124.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 29.712994519553835,
+          "errors": 0,
+          "stable": true,
+          "achieved": 124.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 36.35043790103754,
+          "errors": 0,
+          "stable": true,
+          "achieved": 188.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 36.73160610082027,
+          "errors": 0,
+          "stable": true,
+          "achieved": 187.9877083246259
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 4.860320091247559,
+      "compute_ms": {
+        "1": 4.559360027313232,
+        "2": 8.32636833190918,
+        "4": 16.33692741394043
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 9.171751291201545,
+          "errors": 0,
+          "stable": true,
+          "achieved": 41.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 9.170119102987556,
+          "errors": 0,
+          "stable": true,
+          "achieved": 41.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 27.007262904129682,
+          "errors": 0,
+          "stable": true,
+          "achieved": 124.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 27.258787725053487,
+          "errors": 0,
+          "stable": true,
+          "achieved": 124.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 30.85165266128587,
+          "errors": 0,
+          "stable": true,
+          "achieved": 188.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 32.25813600424154,
+          "errors": 0,
+          "stable": true,
+          "achieved": 188.0
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 4.890304088592529,
+      "compute_ms": {
+        "1": 4.63040018081665,
+        "2": 8.458144187927246,
+        "4": 16.74844741821289
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 9.387744391047491,
+          "errors": 0,
+          "stable": true,
+          "achieved": 41.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 9.3844223319917,
+          "errors": 0,
+          "stable": true,
+          "achieved": 41.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 28.381076410345493,
+          "errors": 0,
+          "stable": true,
+          "achieved": 124.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 28.242223250612376,
+          "errors": 0,
+          "stable": true,
+          "achieved": 124.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 36.90727102167724,
+          "errors": 0,
+          "stable": true,
+          "achieved": 188.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 34.92968525537754,
+          "errors": 0,
+          "stable": true,
+          "achieved": 188.0
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 5.0796799659729,
+      "compute_ms": {
+        "1": 4.723296165466309,
+        "2": 8.759391784667969,
+        "4": 17.316320419311523
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 9.671059366724549,
+          "errors": 0,
+          "stable": true,
+          "achieved": 41.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 9.63080741412854,
+          "errors": 0,
+          "stable": true,
+          "achieved": 41.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 29.245896846694478,
+          "errors": 0,
+          "stable": true,
+          "achieved": 124.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 29.620981404490525,
+          "errors": 0,
+          "stable": true,
+          "achieved": 124.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 36.99552221035873,
+          "errors": 0,
+          "stable": true,
+          "achieved": 188.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 36.41080364180704,
+          "errors": 0,
+          "stable": true,
+          "achieved": 188.0
+        }
+      ]
+    },
+    "queries_pos": {
+      "errors": 0,
+      "service1_ms": 4.815072059631348,
+      "compute_ms": {
+        "1": 4.547840118408203,
+        "2": 8.354592323303223,
+        "4": 16.31177520751953
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 9.11359116615644,
+          "errors": 0,
+          "stable": true,
+          "achieved": 41.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 9.115726858786402,
+          "errors": 0,
+          "stable": true,
+          "achieved": 41.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 26.939931136488674,
+          "errors": 0,
+          "stable": true,
+          "achieved": 124.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 26.599455580048023,
+          "errors": 0,
+          "stable": true,
+          "achieved": 124.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 30.97125041787463,
+          "errors": 0,
+          "stable": true,
+          "achieved": 188.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 32.205934035158144,
+          "errors": 0,
+          "stable": true,
+          "achieved": 188.0
+        }
+      ]
+    }
+  },
+  "L-8192": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 10.779935836791992,
+      "compute_ms": {
+        "1": 10.018719673156738,
+        "2": 20.91721534729004,
+        "4": 39.964447021484375
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 17.964354678921804,
+          "errors": 0,
+          "stable": true,
+          "achieved": 17.71874858479958
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 17.986492586721138,
+          "errors": 0,
+          "stable": true,
+          "achieved": 17.71874858479958
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 63.89229271809092,
+          "errors": 0,
+          "stable": true,
+          "achieved": 53.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 63.96037507817602,
+          "errors": 0,
+          "stable": true,
+          "achieved": 53.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 125.18272862412374,
+          "errors": 0,
+          "stable": true,
+          "achieved": 80.8697404376941
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 110.39079548303643,
+          "errors": 0,
+          "stable": true,
+          "achieved": 80.90114434109174
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 10.218655586242676,
+      "compute_ms": {
+        "1": 9.46940803527832,
+        "2": 18.967039108276367,
+        "4": 38.277217864990234
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 16.909907379819483,
+          "errors": 0,
+          "stable": true,
+          "achieved": 17.71874858479958
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 16.88246555619727,
+          "errors": 0,
+          "stable": true,
+          "achieved": 17.71874858479958
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 51.53283803058531,
+          "errors": 0,
+          "stable": true,
+          "achieved": 53.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 53.413615015202424,
+          "errors": 0,
+          "stable": true,
+          "achieved": 53.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 92.96773340499776,
+          "errors": 0,
+          "stable": true,
+          "achieved": 81.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 92.75417322969673,
+          "errors": 0,
+          "stable": true,
+          "achieved": 81.0
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 10.612159729003906,
+      "compute_ms": {
+        "1": 9.78825569152832,
+        "2": 20.485824584960938,
+        "4": 38.796321868896484
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 17.48217066743265,
+          "errors": 0,
+          "stable": true,
+          "achieved": 17.71874858479958
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 17.505945566742152,
+          "errors": 0,
+          "stable": true,
+          "achieved": 17.71874858479958
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 61.79439995453214,
+          "errors": 0,
+          "stable": true,
+          "achieved": 53.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 59.53527110644137,
+          "errors": 0,
+          "stable": true,
+          "achieved": 53.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 117.11599650749535,
+          "errors": 0,
+          "stable": true,
+          "achieved": 80.98632371557822
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 104.36573675579066,
+          "errors": 0,
+          "stable": true,
+          "achieved": 80.95194595207441
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 10.693504333496094,
+      "compute_ms": {
+        "1": 10.010368347167969,
+        "2": 20.456512451171875,
+        "4": 40.21001434326172
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 17.90744070189859,
+          "errors": 0,
+          "stable": true,
+          "achieved": 17.71874858479958
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 17.88051841773878,
+          "errors": 0,
+          "stable": true,
+          "achieved": 17.71874858479958
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 62.848827880960755,
+          "errors": 0,
+          "stable": true,
+          "achieved": 53.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 61.897943301745556,
+          "errors": 0,
+          "stable": true,
+          "achieved": 53.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 123.7447941104543,
+          "errors": 0,
+          "stable": true,
+          "achieved": 80.93111528269455
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 111.4831013253578,
+          "errors": 0,
+          "stable": true,
+          "achieved": 80.90024655796107
+        }
+      ]
+    },
+    "queries_pos": {
+      "errors": 0,
+      "service1_ms": 10.085951805114746,
+      "compute_ms": {
+        "1": 9.516927719116211,
+        "2": 19.039039611816406,
+        "4": 37.11558532714844
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 16.815405678868697,
+          "errors": 0,
+          "stable": true,
+          "achieved": 17.71874858479958
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 16.8299338232525,
+          "errors": 0,
+          "stable": true,
+          "achieved": 17.71874858479958
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 51.4020283965927,
+          "errors": 0,
+          "stable": true,
+          "achieved": 53.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 52.16821635873731,
+          "errors": 0,
+          "stable": true,
+          "achieved": 53.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 91.57656728236752,
+          "errors": 0,
+          "stable": true,
+          "achieved": 81.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 91.25675901261233,
+          "errors": 0,
+          "stable": true,
+          "achieved": 81.0
+        }
+      ]
+    }
+  },
+  "M-1024": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 0.7855039834976196,
+      "compute_ms": {
+        "1": 0.7878720164299011,
+        "2": 1.1345280408859253,
+        "4": 1.8386880159378052,
+        "8": 3.474368095397949
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 2.117552914782861,
+          "errors": 0,
+          "stable": true,
+          "achieved": 415.5
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 2.2437512254533503,
+          "errors": 0,
+          "stable": true,
+          "achieved": 415.5
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 4.227593236626128,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1257.4586010290254
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 4.594270260364158,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1257.4690056230422
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 11.619905255544865,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1896.0656146619074
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 12.216301648581709,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1895.1638848759499
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 0.7827200293540955,
+      "compute_ms": {
+        "1": 0.7836800217628479,
+        "2": 1.1203199625015259,
+        "4": 1.7918720245361328,
+        "8": 3.337791919708252
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 2.0952339555467168,
+          "errors": 0,
+          "stable": true,
+          "achieved": 415.5
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 2.227684786271056,
+          "errors": 0,
+          "stable": true,
+          "achieved": 415.5
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 4.16680896661033,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1257.5076447933382
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 4.382658835219059,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1257.4972315147538
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 9.250613638351997,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1896.298181132897
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 9.744482024823016,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1895.421362222481
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 0.779744029045105,
+      "compute_ms": {
+        "1": 0.7807360291481018,
+        "2": 1.117408037185669,
+        "4": 1.8016959428787231,
+        "8": 3.380064010620117
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 2.0871600407506032,
+          "errors": 0,
+          "stable": true,
+          "achieved": 415.5
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 2.2262605649056355,
+          "errors": 0,
+          "stable": true,
+          "achieved": 415.5
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 4.1859123229054545,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1257.5284517540542
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 4.457529762246255,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1257.511113340271
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 9.57676100813873,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1896.181330834233
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 10.26182304041052,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1895.773990745052
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 0.7707520127296448,
+      "compute_ms": {
+        "1": 0.7738239765167236,
+        "2": 1.1217279434204102,
+        "4": 1.8277440071105957,
+        "8": 3.4592320919036865
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 2.0963240959639426,
+          "errors": 0,
+          "stable": true,
+          "achieved": 415.5
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 2.195252979367724,
+          "errors": 0,
+          "stable": true,
+          "achieved": 415.5
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 4.236124062721612,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1257.5743190082446
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 4.545867898114781,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1257.3128213525306
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 10.59870625573187,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1896.393269699234
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 11.203431160975903,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1895.2307850992981
+        }
+      ]
+    },
+    "rows_pos": {
+      "errors": 0,
+      "service1_ms": 0.7677760124206543,
+      "compute_ms": {
+        "1": 0.7676159739494324,
+        "2": 1.1060479879379272,
+        "4": 1.7887680530548096,
+        "8": 3.3680319786071777
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 2.06092031264542,
+          "errors": 0,
+          "stable": true,
+          "achieved": 415.5
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 2.206395181895672,
+          "errors": 0,
+          "stable": true,
+          "achieved": 415.5
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 4.1192663024073735,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1257.6330072781443
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 4.324430375748989,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1257.344644814463
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 8.962632026319907,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1896.5437424922652
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 9.697001722922813,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1895.6595037643149
+        }
+      ]
+    }
+  },
+  "M-16384": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 11.590527534484863,
+      "compute_ms": {
+        "1": 10.676032066345215,
+        "2": 22.450464248657227,
+        "4": 44.986270904541016
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 19.06488315174136,
+          "errors": 0,
+          "stable": true,
+          "achieved": 16.09066431618307
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 19.0538816453867,
+          "errors": 0,
+          "stable": true,
+          "achieved": 16.09066431618307
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 48.7049833658243,
+          "errors": 0,
+          "stable": true,
+          "achieved": 48.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 49.331985830431655,
+          "errors": 0,
+          "stable": true,
+          "achieved": 48.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 126.13379055436384,
+          "errors": 0,
+          "stable": true,
+          "achieved": 73.40640015886517
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 126.32059659843948,
+          "errors": 0,
+          "stable": true,
+          "achieved": 73.45959883800772
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 10.806624412536621,
+      "compute_ms": {
+        "1": 10.099871635437012,
+        "2": 20.530431747436523,
+        "4": 41.27967834472656
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 17.880374334936622,
+          "errors": 0,
+          "stable": true,
+          "achieved": 16.09066431618307
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 17.861532179822806,
+          "errors": 0,
+          "stable": true,
+          "achieved": 16.09066431618307
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 38.89766490998535,
+          "errors": 0,
+          "stable": true,
+          "achieved": 48.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 39.345502150048006,
+          "errors": 0,
+          "stable": true,
+          "achieved": 48.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 103.27027579585982,
+          "errors": 0,
+          "stable": true,
+          "achieved": 73.5
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 103.8871969962768,
+          "errors": 0,
+          "stable": true,
+          "achieved": 73.5
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 11.284895896911621,
+      "compute_ms": {
+        "1": 10.52246379852295,
+        "2": 22.024320602416992,
+        "4": 44.559776306152344
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 18.697692107826132,
+          "errors": 0,
+          "stable": true,
+          "achieved": 16.09066431618307
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 18.658366062163967,
+          "errors": 0,
+          "stable": true,
+          "achieved": 16.09066431618307
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 44.92500772896208,
+          "errors": 0,
+          "stable": true,
+          "achieved": 48.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 44.91661105035789,
+          "errors": 0,
+          "stable": true,
+          "achieved": 48.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 120.31704662868437,
+          "errors": 0,
+          "stable": true,
+          "achieved": 73.5
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 119.14984129171502,
+          "errors": 0,
+          "stable": true,
+          "achieved": 73.5
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 11.455327987670898,
+      "compute_ms": {
+        "1": 10.904159545898438,
+        "2": 22.254976272583008,
+        "4": 45.001216888427734
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 19.017636350772936,
+          "errors": 0,
+          "stable": true,
+          "achieved": 16.09066431618307
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 19.007836656829003,
+          "errors": 0,
+          "stable": true,
+          "achieved": 16.09066431618307
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 50.98045437971912,
+          "errors": 0,
+          "stable": true,
+          "achieved": 48.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 48.83428035966106,
+          "errors": 0,
+          "stable": true,
+          "achieved": 48.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 125.10796083172467,
+          "errors": 0,
+          "stable": true,
+          "achieved": 73.5
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 125.86967176327165,
+          "errors": 0,
+          "stable": true,
+          "achieved": 73.47721287991456
+        }
+      ]
+    },
+    "queries_pos": {
+      "errors": 0,
+      "service1_ms": 10.72275161743164,
+      "compute_ms": {
+        "1": 10.10854434967041,
+        "2": 20.066591262817383,
+        "4": 41.25542449951172
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 17.820489869637075,
+          "errors": 0,
+          "stable": true,
+          "achieved": 16.09066431618307
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 17.789585817090828,
+          "errors": 0,
+          "stable": true,
+          "achieved": 16.09066431618307
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 39.244123766933065,
+          "errors": 0,
+          "stable": true,
+          "achieved": 48.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 39.32962969857125,
+          "errors": 0,
+          "stable": true,
+          "achieved": 48.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 101.43781288343442,
+          "errors": 0,
+          "stable": true,
+          "achieved": 73.5
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 101.22030446355191,
+          "errors": 0,
+          "stable": true,
+          "achieved": 73.5
+        }
+      ]
+    }
+  },
+  "M-2048": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 1.2333120107650757,
+      "compute_ms": {
+        "1": 1.2367360591888428,
+        "2": 1.8490560054779053,
+        "4": 3.5264320373535156,
+        "8": 6.548448085784912
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 3.930981298671697,
+          "errors": 0,
+          "stable": true,
+          "achieved": 227.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 3.6515817971899613,
+          "errors": 0,
+          "stable": true,
+          "achieved": 227.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 7.193519341528232,
+          "errors": 0,
+          "stable": true,
+          "achieved": 688.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 7.830832110486741,
+          "errors": 0,
+          "stable": true,
+          "achieved": 688.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 17.90307905824438,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1037.1029295687235
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 17.936766021410094,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1036.6147460679715
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 1.2197120189666748,
+      "compute_ms": {
+        "1": 1.2179839611053467,
+        "2": 1.8078080415725708,
+        "4": 3.3854079246520996,
+        "8": 6.234911918640137
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 3.7987184976186974,
+          "errors": 0,
+          "stable": true,
+          "achieved": 227.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 3.5848204297013098,
+          "errors": 0,
+          "stable": true,
+          "achieved": 227.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 6.900320266930771,
+          "errors": 0,
+          "stable": true,
+          "achieved": 688.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 7.700578276168324,
+          "errors": 0,
+          "stable": true,
+          "achieved": 688.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 15.09285947052539,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1037.3323325324675
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 15.984542202503054,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1036.7456470068612
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 1.2167999744415283,
+      "compute_ms": {
+        "1": 1.2177599668502808,
+        "2": 1.8075200319290161,
+        "4": 3.4223999977111816,
+        "8": 6.339871883392334
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 3.8164067172870393,
+          "errors": 0,
+          "stable": true,
+          "achieved": 227.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 3.5709245671983316,
+          "errors": 0,
+          "stable": true,
+          "achieved": 227.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 6.854229200542461,
+          "errors": 0,
+          "stable": true,
+          "achieved": 688.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 7.678616449890319,
+          "errors": 0,
+          "stable": true,
+          "achieved": 688.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 16.28122265256718,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1037.2836112477555
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 16.78192255671273,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1036.7776675762298
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 1.2197439670562744,
+      "compute_ms": {
+        "1": 1.2208960056304932,
+        "2": 1.8329600095748901,
+        "4": 3.5029120445251465,
+        "8": 6.532320022583008
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 3.89588790805604,
+          "errors": 0,
+          "stable": true,
+          "achieved": 227.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 3.602751003950785,
+          "errors": 0,
+          "stable": true,
+          "achieved": 227.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 7.091234963916504,
+          "errors": 0,
+          "stable": true,
+          "achieved": 688.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 7.876240015494029,
+          "errors": 0,
+          "stable": true,
+          "achieved": 688.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 17.759845005009907,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1037.1482142026452
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 17.976024141828795,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1036.6978365710788
+        }
+      ]
+    },
+    "rows_pos": {
+      "errors": 0,
+      "service1_ms": 1.204576015472412,
+      "compute_ms": {
+        "1": 1.2078399658203125,
+        "2": 1.795456051826477,
+        "4": 3.4208319187164307,
+        "8": 6.334559917449951
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 3.7845076094340877,
+          "errors": 0,
+          "stable": true,
+          "achieved": 227.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 3.536026655370321,
+          "errors": 0,
+          "stable": true,
+          "achieved": 227.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 6.796345348328736,
+          "errors": 0,
+          "stable": true,
+          "achieved": 688.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 7.531899254127672,
+          "errors": 0,
+          "stable": true,
+          "achieved": 688.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 16.19431344102378,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1037.3685374576748
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 16.522986373468775,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1036.8306140301095
+        }
+      ]
+    }
+  },
+  "M-32768": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 36.33478546142578,
+      "compute_ms": {
+        "1": 35.3328971862793,
+        "2": 70.11500549316406,
+        "4": 140.081787109375,
+        "8": 282.41973876953125
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 60.991768345274636,
+          "errors": 0,
+          "stable": true,
+          "achieved": 4.960479612220318
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 60.84719339688697,
+          "errors": 0,
+          "stable": true,
+          "achieved": 4.960479612220318
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 76.06761436357277,
+          "errors": 0,
+          "stable": true,
+          "achieved": 14.988181878473267
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 75.55686653621609,
+          "errors": 0,
+          "stable": true,
+          "achieved": 14.988561735574365
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 156.9566862963098,
+          "errors": 0,
+          "stable": true,
+          "achieved": 22.343979032836135
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 159.3015220368239,
+          "errors": 0,
+          "stable": true,
+          "achieved": 22.32445836391195
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 32.81564712524414,
+      "compute_ms": {
+        "1": 31.86297607421875,
+        "2": 63.47187042236328,
+        "4": 126.23554992675781,
+        "8": 258.1388244628906
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 54.66002274378263,
+          "errors": 0,
+          "stable": true,
+          "achieved": 4.960479612220318
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 54.51248235375681,
+          "errors": 0,
+          "stable": true,
+          "achieved": 4.960479612220318
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 65.19160693858774,
+          "errors": 0,
+          "stable": true,
+          "achieved": 15.003059088129072
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 65.24537623074951,
+          "errors": 0,
+          "stable": true,
+          "achieved": 15.003437054262388
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 123.50989266559061,
+          "errors": 0,
+          "stable": true,
+          "achieved": 22.376509693473572
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 122.3469633821356,
+          "errors": 0,
+          "stable": true,
+          "achieved": 22.382477789976484
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 35.9659538269043,
+      "compute_ms": {
+        "1": 34.67206573486328,
+        "2": 69.55372619628906,
+        "4": 138.5384979248047,
+        "8": 280.965087890625
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 60.29558124094331,
+          "errors": 0,
+          "stable": true,
+          "achieved": 4.960479612220318
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 60.491379294116655,
+          "errors": 0,
+          "stable": true,
+          "achieved": 4.960479612220318
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 74.31060212778883,
+          "errors": 0,
+          "stable": true,
+          "achieved": 14.990988918442538
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 73.0329102315672,
+          "errors": 0,
+          "stable": true,
+          "achieved": 14.991095609088958
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 153.1793500089976,
+          "errors": 0,
+          "stable": true,
+          "achieved": 22.347585710090957
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 155.85441540255724,
+          "errors": 0,
+          "stable": true,
+          "achieved": 22.344691246482746
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 36.34521484375,
+      "compute_ms": {
+        "1": 35.04982376098633,
+        "2": 70.449951171875,
+        "4": 140.72998046875,
+        "8": 284.0296630859375
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 60.61612065020406,
+          "errors": 0,
+          "stable": true,
+          "achieved": 4.960479612220318
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 61.35964640257009,
+          "errors": 0,
+          "stable": true,
+          "achieved": 4.960479612220318
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 75.94133936946395,
+          "errors": 0,
+          "stable": true,
+          "achieved": 14.987804657019602
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 75.68469242656627,
+          "errors": 0,
+          "stable": true,
+          "achieved": 14.988902385002593
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 159.819193010028,
+          "errors": 0,
+          "stable": true,
+          "achieved": 22.34042287407805
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 157.9103072386193,
+          "errors": 0,
+          "stable": true,
+          "achieved": 22.34440052080623
+        }
+      ]
+    },
+    "queries_pos": {
+      "errors": 0,
+      "service1_ms": 32.79296112060547,
+      "compute_ms": {
+        "1": 32.08224105834961,
+        "2": 63.40886306762695,
+        "4": 126.45744323730469,
+        "8": 257.7851867675781
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 53.78744925678768,
+          "errors": 0,
+          "stable": true,
+          "achieved": 4.960479612220318
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 53.69474406078518,
+          "errors": 0,
+          "stable": true,
+          "achieved": 4.960479612220318
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 65.60496338090974,
+          "errors": 0,
+          "stable": true,
+          "achieved": 15.003502790928154
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 64.44794653944786,
+          "errors": 0,
+          "stable": true,
+          "achieved": 15.003587813780422
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 121.88905961606231,
+          "errors": 0,
+          "stable": true,
+          "achieved": 22.373804872564953
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 120.34131767954257,
+          "errors": 0,
+          "stable": true,
+          "achieved": 22.38530426012216
+        }
+      ]
+    }
+  },
+  "M-4096": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 2.229055881500244,
+      "compute_ms": {
+        "1": 2.1491200923919678,
+        "2": 3.9821441173553467,
+        "4": 7.09935998916626,
+        "8": 13.386591911315918
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 5.811317169720305,
+          "errors": 0,
+          "stable": true,
+          "achieved": 104.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 5.123837254948811,
+          "errors": 0,
+          "stable": true,
+          "achieved": 104.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 11.586983106271893,
+          "errors": 0,
+          "stable": true,
+          "achieved": 314.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 11.921330554745712,
+          "errors": 0,
+          "stable": true,
+          "achieved": 314.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 31.52302288211244,
+          "errors": 0,
+          "stable": true,
+          "achieved": 474.1462383213431
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 34.22707306933752,
+          "errors": 0,
+          "stable": true,
+          "achieved": 474.05222852164025
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 2.2355198860168457,
+      "compute_ms": {
+        "1": 2.0978240966796875,
+        "2": 3.7992959022521973,
+        "4": 6.681983947753906,
+        "8": 12.628352165222168
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 5.59900006992556,
+          "errors": 0,
+          "stable": true,
+          "achieved": 104.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 4.936938320759581,
+          "errors": 0,
+          "stable": true,
+          "achieved": 104.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 10.688920535830562,
+          "errors": 0,
+          "stable": true,
+          "achieved": 314.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 11.106686810910405,
+          "errors": 0,
+          "stable": true,
+          "achieved": 314.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 25.28029298545489,
+          "errors": 0,
+          "stable": true,
+          "achieved": 474.33473254707945
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 28.47002308699121,
+          "errors": 0,
+          "stable": true,
+          "achieved": 474.23810413133316
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 2.23471999168396,
+      "compute_ms": {
+        "1": 2.1039040088653564,
+        "2": 3.8863680362701416,
+        "4": 6.8888959884643555,
+        "8": 12.993887901306152
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 5.6754011173341405,
+          "errors": 0,
+          "stable": true,
+          "achieved": 104.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 4.9200182408167885,
+          "errors": 0,
+          "stable": true,
+          "achieved": 104.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 11.099247546698729,
+          "errors": 0,
+          "stable": true,
+          "achieved": 314.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 11.339325155079065,
+          "errors": 0,
+          "stable": true,
+          "achieved": 314.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 27.782797842957468,
+          "errors": 0,
+          "stable": true,
+          "achieved": 474.24981947831964
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 31.146617261547078,
+          "errors": 0,
+          "stable": true,
+          "achieved": 474.1970296005387
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 2.21014404296875,
+      "compute_ms": {
+        "1": 2.132256031036377,
+        "2": 3.966752052307129,
+        "4": 7.084512233734131,
+        "8": 13.380000114440918
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 5.791499090993775,
+          "errors": 0,
+          "stable": true,
+          "achieved": 104.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 5.0986836361772285,
+          "errors": 0,
+          "stable": true,
+          "achieved": 104.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 11.499694999431766,
+          "errors": 0,
+          "stable": true,
+          "achieved": 314.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 11.88414401780776,
+          "errors": 0,
+          "stable": true,
+          "achieved": 314.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 31.288146509261004,
+          "errors": 0,
+          "stable": true,
+          "achieved": 474.14225044025534
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 34.850804007892364,
+          "errors": 0,
+          "stable": true,
+          "achieved": 474.10091325068225
+        }
+      ]
+    },
+    "rows_pos": {
+      "errors": 0,
+      "service1_ms": 2.139008045196533,
+      "compute_ms": {
+        "1": 2.084575891494751,
+        "2": 3.8706560134887695,
+        "4": 6.865407943725586,
+        "8": 13.051615715026855
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 5.660925104895605,
+          "errors": 0,
+          "stable": true,
+          "achieved": 104.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 4.859501629842343,
+          "errors": 0,
+          "stable": true,
+          "achieved": 104.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 11.121695104951733,
+          "errors": 0,
+          "stable": true,
+          "achieved": 314.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 11.285601477086244,
+          "errors": 0,
+          "stable": true,
+          "achieved": 314.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 27.431023522951094,
+          "errors": 0,
+          "stable": true,
+          "achieved": 474.262170098732
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 30.80517529555765,
+          "errors": 0,
+          "stable": true,
+          "achieved": 474.2099534894777
+        }
+      ]
+    }
+  },
+  "M-8192": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 4.942624092102051,
+      "compute_ms": {
+        "1": 4.706495761871338,
+        "2": 8.543168067932129,
+        "4": 16.46121597290039,
+        "8": 32.696895599365234
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 10.174186547919804,
+          "errors": 0,
+          "stable": true,
+          "achieved": 43.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 9.504567020339847,
+          "errors": 0,
+          "stable": true,
+          "achieved": 43.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 31.591397344048886,
+          "errors": 0,
+          "stable": true,
+          "achieved": 130.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 31.722270214844315,
+          "errors": 0,
+          "stable": true,
+          "achieved": 130.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 39.140503819923595,
+          "errors": 0,
+          "stable": true,
+          "achieved": 197.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 41.12330488640231,
+          "errors": 0,
+          "stable": true,
+          "achieved": 197.0
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 4.78985595703125,
+      "compute_ms": {
+        "1": 4.514560222625732,
+        "2": 8.025471687316895,
+        "4": 15.27023983001709,
+        "8": 30.5098876953125
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 9.451395596079225,
+          "errors": 0,
+          "stable": true,
+          "achieved": 43.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 8.914676347048909,
+          "errors": 0,
+          "stable": true,
+          "achieved": 43.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 28.41035200460611,
+          "errors": 0,
+          "stable": true,
+          "achieved": 130.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 28.443988814864138,
+          "errors": 0,
+          "stable": true,
+          "achieved": 130.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 33.9443000837112,
+          "errors": 0,
+          "stable": true,
+          "achieved": 197.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 35.141833952593004,
+          "errors": 0,
+          "stable": true,
+          "achieved": 197.0
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 4.866943836212158,
+      "compute_ms": {
+        "1": 4.615039825439453,
+        "2": 8.343392372131348,
+        "4": 16.024192810058594,
+        "8": 32.02310562133789
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 9.866982578932936,
+          "errors": 0,
+          "stable": true,
+          "achieved": 43.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 9.239053560886488,
+          "errors": 0,
+          "stable": true,
+          "achieved": 43.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 30.13652195866016,
+          "errors": 0,
+          "stable": true,
+          "achieved": 130.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 30.321528023954304,
+          "errors": 0,
+          "stable": true,
+          "achieved": 130.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 35.91246701547635,
+          "errors": 0,
+          "stable": true,
+          "achieved": 197.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 37.73647822500478,
+          "errors": 0,
+          "stable": true,
+          "achieved": 197.0
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 4.936160087585449,
+      "compute_ms": {
+        "1": 4.682496070861816,
+        "2": 8.531904220581055,
+        "4": 16.39187240600586,
+        "8": 32.76927947998047
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 10.13283151823997,
+          "errors": 0,
+          "stable": true,
+          "achieved": 43.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 9.419037655461535,
+          "errors": 0,
+          "stable": true,
+          "achieved": 43.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 31.588706613432436,
+          "errors": 0,
+          "stable": true,
+          "achieved": 130.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 31.458546786483197,
+          "errors": 0,
+          "stable": true,
+          "achieved": 130.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 39.063038237051785,
+          "errors": 0,
+          "stable": true,
+          "achieved": 197.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 40.38185199735102,
+          "errors": 0,
+          "stable": true,
+          "achieved": 197.0
+        }
+      ]
+    },
+    "queries_pos": {
+      "errors": 0,
+      "service1_ms": 4.771935939788818,
+      "compute_ms": {
+        "1": 4.502208232879639,
+        "2": 8.054271697998047,
+        "4": 15.508864402770996,
+        "8": 30.007871627807617
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 9.417025602124328,
+          "errors": 0,
+          "stable": true,
+          "achieved": 43.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 8.85308789205733,
+          "errors": 0,
+          "stable": true,
+          "achieved": 43.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 28.298402164976878,
+          "errors": 0,
+          "stable": true,
+          "achieved": 130.5
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 28.395212867211384,
+          "errors": 0,
+          "stable": true,
+          "achieved": 130.5
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 33.874913697398654,
+          "errors": 0,
+          "stable": true,
+          "achieved": 197.0
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 34.77018390082238,
+          "errors": 0,
+          "stable": true,
+          "achieved": 197.0
+        }
+      ]
+    }
+  },
+  "S-1024": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 0.2436159998178482,
+      "compute_ms": {
+        "1": 0.24396799504756927,
+        "2": 0.3020800054073334,
+        "4": 0.4442560076713562,
+        "8": 0.735584020614624
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 0.8173147377020641,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2079.1042466575277
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 0.8159563117442192,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2079.104109447207
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 1.7143008135705615,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6296.072242678787
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 1.7093256212486347,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6296.074417975859
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 2.9912737770251527,
+          "errors": 0,
+          "stable": true,
+          "achieved": 9502.965170780077
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 3.1913209409808676,
+          "errors": 0,
+          "stable": true,
+          "achieved": 9500.940245257214
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 0.24383999407291412,
+      "compute_ms": {
+        "1": 0.24313600361347198,
+        "2": 0.2967039942741394,
+        "4": 0.4200960099697113,
+        "8": 0.674239993095398
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 0.7907950493457583,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2079.1069480347796
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 0.791532987444368,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2079.105703822572
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 1.5146268129245288,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6296.097412024053
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 1.510083035815406,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6296.0923795312165
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 2.0705676333946235,
+          "errors": 0,
+          "stable": true,
+          "achieved": 9504.05773652493
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 2.2254446320477275,
+          "errors": 0,
+          "stable": true,
+          "achieved": 9501.534112338712
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 0.2420479953289032,
+      "compute_ms": {
+        "1": 0.24166400730609894,
+        "2": 0.29635199904441833,
+        "4": 0.42556801438331604,
+        "8": 0.6965759992599487
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 0.7925805485977655,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2079.109172084448
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 0.7912684557956686,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2079.110657448816
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 1.5513227349475014,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6296.109510558132
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 1.5448638560672263,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6296.1073671136655
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 2.2621708925346207,
+          "errors": 0,
+          "stable": true,
+          "achieved": 9501.828877853306
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 2.434136592586342,
+          "errors": 0,
+          "stable": true,
+          "achieved": 9502.393176702768
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 0.2309119999408722,
+      "compute_ms": {
+        "1": 0.22944000363349915,
+        "2": 0.28860801458358765,
+        "4": 0.430431991815567,
+        "8": 0.718176007270813
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 0.7465971247837391,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2079.13199364264
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 0.7474320400620372,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2079.1329582550325
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 1.5246653262028425,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6296.176571794971
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 1.5249866300663555,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6296.177620090417
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 2.637195260443441,
+          "errors": 0,
+          "stable": true,
+          "achieved": 9502.356440362933
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 2.7968185175512694,
+          "errors": 0,
+          "stable": true,
+          "achieved": 9501.93300631119
+        }
+      ]
+    },
+    "rows_pos": {
+      "errors": 0,
+      "service1_ms": 0.22703999280929565,
+      "compute_ms": {
+        "1": 0.2266560047864914,
+        "2": 0.28252801299095154,
+        "4": 0.41116800904273987,
+        "8": 0.6756799817085266
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 0.7303692115683892,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2079.1384596603793
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 0.728658226372938,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2079.138271504237
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 1.406017590762756,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6296.191582129292
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 1.4113060390657204,
+          "errors": 0,
+          "stable": true,
+          "achieved": 6296.184034816086
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 2.1459689117848013,
+          "errors": 0,
+          "stable": true,
+          "achieved": 9502.278793669448
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 2.2786233617444873,
+          "errors": 0,
+          "stable": true,
+          "achieved": 9501.90811215385
+        }
+      ]
+    }
+  },
+  "S-16384": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 2.3185598850250244,
+      "compute_ms": {
+        "1": 2.286655902862549,
+        "2": 4.486176013946533,
+        "4": 8.769248008728027
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 6.314463718047196,
+          "errors": 0,
+          "stable": true,
+          "achieved": 80.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 5.021850798690051,
+          "errors": 0,
+          "stable": true,
+          "achieved": 80.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 10.731419230152802,
+          "errors": 0,
+          "stable": true,
+          "achieved": 243.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 10.80014018415748,
+          "errors": 0,
+          "stable": true,
+          "achieved": 243.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 19.43593164983829,
+          "errors": 0,
+          "stable": true,
+          "achieved": 366.5
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 19.075916238693374,
+          "errors": 0,
+          "stable": true,
+          "achieved": 366.5
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 1.9399360418319702,
+      "compute_ms": {
+        "1": 1.9397759437561035,
+        "2": 3.55731201171875,
+        "4": 6.753024101257324
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 4.221516996728901,
+          "errors": 0,
+          "stable": true,
+          "achieved": 80.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 4.01678226833051,
+          "errors": 0,
+          "stable": true,
+          "achieved": 80.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 8.501576523733675,
+          "errors": 0,
+          "stable": true,
+          "achieved": 243.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 8.49351249841915,
+          "errors": 0,
+          "stable": true,
+          "achieved": 243.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 11.81094815350764,
+          "errors": 0,
+          "stable": true,
+          "achieved": 366.5
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 11.828256010559128,
+          "errors": 0,
+          "stable": true,
+          "achieved": 366.5
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 2.2593600749969482,
+      "compute_ms": {
+        "1": 2.1810879707336426,
+        "2": 4.259615898132324,
+        "4": 8.493824005126953
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 5.127367907870678,
+          "errors": 0,
+          "stable": true,
+          "achieved": 80.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 4.732496554102754,
+          "errors": 0,
+          "stable": true,
+          "achieved": 80.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 10.156692356842527,
+          "errors": 0,
+          "stable": true,
+          "achieved": 243.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 10.139958929077679,
+          "errors": 0,
+          "stable": true,
+          "achieved": 243.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 15.968577271687035,
+          "errors": 0,
+          "stable": true,
+          "achieved": 366.5
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 16.236676842837753,
+          "errors": 0,
+          "stable": true,
+          "achieved": 366.5
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 2.310271978378296,
+      "compute_ms": {
+        "1": 2.241312026977539,
+        "2": 4.437888145446777,
+        "4": 8.709343910217285
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 6.272715541019867,
+          "errors": 0,
+          "stable": true,
+          "achieved": 80.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 4.943170020893222,
+          "errors": 0,
+          "stable": true,
+          "achieved": 80.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 10.54124158880948,
+          "errors": 0,
+          "stable": true,
+          "achieved": 243.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 10.566099356667094,
+          "errors": 0,
+          "stable": true,
+          "achieved": 243.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 18.046296992625646,
+          "errors": 0,
+          "stable": true,
+          "achieved": 366.5
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 18.03313209867294,
+          "errors": 0,
+          "stable": true,
+          "achieved": 366.5
+        }
+      ]
+    },
+    "queries_pos": {
+      "errors": 0,
+      "service1_ms": 1.9448319673538208,
+      "compute_ms": {
+        "1": 1.9160640239715576,
+        "2": 3.551647901535034,
+        "4": 6.7936320304870605
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 4.159670627084274,
+          "errors": 0,
+          "stable": true,
+          "achieved": 80.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 3.938793439332451,
+          "errors": 0,
+          "stable": true,
+          "achieved": 80.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 8.251949064172221,
+          "errors": 0,
+          "stable": true,
+          "achieved": 243.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 8.23450210361683,
+          "errors": 0,
+          "stable": true,
+          "achieved": 243.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 11.534205622520972,
+          "errors": 0,
+          "stable": true,
+          "achieved": 366.5
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 11.475081908066505,
+          "errors": 0,
+          "stable": true,
+          "achieved": 366.5
+        }
+      ]
+    }
+  },
+  "S-2048": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 0.3319360017776489,
+      "compute_ms": {
+        "1": 0.3320640027523041,
+        "2": 0.4384639859199524,
+        "4": 0.7497280240058899,
+        "8": 1.3418240547180176
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 1.0365605092201609,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1107.374293638628
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 1.0366497808263562,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1107.3748373420572
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 2.1005756353331018,
+          "errors": 0,
+          "stable": true,
+          "achieved": 3352.9890152139783
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 2.118859053000178,
+          "errors": 0,
+          "stable": true,
+          "achieved": 3352.811394759146
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 3.8430017265297614,
+          "errors": 0,
+          "stable": true,
+          "achieved": 5057.992582459041
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 4.278674247776236,
+          "errors": 0,
+          "stable": true,
+          "achieved": 5057.444378841973
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 0.32739201188087463,
+      "compute_ms": {
+        "1": 0.3277119994163513,
+        "2": 0.41974401473999023,
+        "4": 0.6802240014076233,
+        "8": 1.1723519563674927
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 1.016156165261216,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1107.3769072998869
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 1.014678796619571,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1107.3764910132602
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 1.818634767267408,
+          "errors": 0,
+          "stable": true,
+          "achieved": 3353.0804546365657
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 1.829979995518519,
+          "errors": 0,
+          "stable": true,
+          "achieved": 3352.988408419443
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 2.900874054924556,
+          "errors": 0,
+          "stable": true,
+          "achieved": 5059.0573215577815
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 3.013687051705874,
+          "errors": 0,
+          "stable": true,
+          "achieved": 5058.518700583304
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 0.32601600885391235,
+      "compute_ms": {
+        "1": 0.3263680040836334,
+        "2": 0.4205760061740875,
+        "4": 0.7059199810028076,
+        "8": 1.2451839447021484
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 1.0018618049625518,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1107.378914748089
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 1.0014808119607113,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1107.3776342393062
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 1.8746677183512674,
+          "errors": 0,
+          "stable": true,
+          "achieved": 3353.085442728995
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 1.9057887300796856,
+          "errors": 0,
+          "stable": true,
+          "achieved": 3352.9127091095183
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 3.2096322015938488,
+          "errors": 0,
+          "stable": true,
+          "achieved": 5059.226417403208
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 3.4957071886266893,
+          "errors": 0,
+          "stable": true,
+          "achieved": 5058.328525519919
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 0.3179520070552826,
+      "compute_ms": {
+        "1": 0.3184640109539032,
+        "2": 0.4240959882736206,
+        "4": 0.735264003276825,
+        "8": 1.3248640298843384
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 0.965407753966067,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1107.382864377108
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 0.9661434014472656,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1107.3830426495676
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 1.9691275959793382,
+          "errors": 0,
+          "stable": true,
+          "achieved": 3353.1113098672404
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 2.0139853100412846,
+          "errors": 0,
+          "stable": true,
+          "achieved": 3353.0252420261295
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 3.626901959068643,
+          "errors": 0,
+          "stable": true,
+          "achieved": 5058.6892842552425
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 3.988813378253502,
+          "errors": 0,
+          "stable": true,
+          "achieved": 5057.963361001286
+        }
+      ]
+    },
+    "rows_pos": {
+      "errors": 0,
+      "service1_ms": 0.3107199966907501,
+      "compute_ms": {
+        "1": 0.31193599104881287,
+        "2": 0.40672001242637634,
+        "4": 0.6898559927940369,
+        "8": 1.2256319522857666
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 0.9327085226532463,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1107.3859143522363
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 0.934114798786158,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1107.3863938086688
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 1.797516381083178,
+          "errors": 0,
+          "stable": true,
+          "achieved": 3353.133689494112
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 1.7990612443021141,
+          "errors": 0,
+          "stable": true,
+          "achieved": 3353.1322529649246
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 3.1051028379699206,
+          "errors": 0,
+          "stable": true,
+          "achieved": 5059.149641336018
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 3.1904781864820597,
+          "errors": 0,
+          "stable": true,
+          "achieved": 5058.8437712098175
+        }
+      ]
+    }
+  },
+  "S-32768": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 7.632415771484375,
+      "compute_ms": {
+        "1": 6.978975772857666,
+        "2": 14.207200050354004,
+        "4": 28.51590347290039,
+        "8": 57.735328674316406
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 17.617236336661634,
+          "errors": 0,
+          "stable": true,
+          "achieved": 25.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 14.795499972134412,
+          "errors": 0,
+          "stable": true,
+          "achieved": 25.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 34.048065368286586,
+          "errors": 0,
+          "stable": true,
+          "achieved": 76.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 33.80216660470649,
+          "errors": 0,
+          "stable": true,
+          "achieved": 76.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 88.96069752406625,
+          "errors": 0,
+          "stable": true,
+          "achieved": 113.72620475166332
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 89.0135422733642,
+          "errors": 0,
+          "stable": true,
+          "achieved": 113.66633863925915
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 5.808000087738037,
+      "compute_ms": {
+        "1": 5.462399959564209,
+        "2": 10.539456367492676,
+        "4": 20.976255416870117,
+        "8": 41.570560455322266
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 12.558847296020145,
+          "errors": 0,
+          "stable": true,
+          "achieved": 25.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 10.946791843344974,
+          "errors": 0,
+          "stable": true,
+          "achieved": 25.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 16.34679139874494,
+          "errors": 0,
+          "stable": true,
+          "achieved": 76.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 16.17568794131458,
+          "errors": 0,
+          "stable": true,
+          "achieved": 76.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 32.03290005094598,
+          "errors": 0,
+          "stable": true,
+          "achieved": 114.89707198614032
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 32.441224863252074,
+          "errors": 0,
+          "stable": true,
+          "achieved": 114.90769264471867
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 7.446688175201416,
+      "compute_ms": {
+        "1": 6.765056133270264,
+        "2": 14.054207801818848,
+        "4": 28.501279830932617,
+        "8": 57.316383361816406
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 16.855620292915162,
+          "errors": 0,
+          "stable": true,
+          "achieved": 25.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 14.149738221495927,
+          "errors": 0,
+          "stable": true,
+          "achieved": 25.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 32.50535959674493,
+          "errors": 0,
+          "stable": true,
+          "achieved": 76.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 32.39733587744595,
+          "errors": 0,
+          "stable": true,
+          "achieved": 76.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 80.15402282243889,
+          "errors": 0,
+          "stable": true,
+          "achieved": 113.76725938334285
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 79.73539278731045,
+          "errors": 0,
+          "stable": true,
+          "achieved": 113.80366170756547
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 7.592895984649658,
+      "compute_ms": {
+        "1": 6.897952079772949,
+        "2": 14.385503768920898,
+        "4": 28.989696502685547,
+        "8": 58.364288330078125
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 17.53540032353824,
+          "errors": 0,
+          "stable": true,
+          "achieved": 25.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 14.745567251994789,
+          "errors": 0,
+          "stable": true,
+          "achieved": 25.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 35.07220534671545,
+          "errors": 0,
+          "stable": true,
+          "achieved": 76.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 34.895379288992665,
+          "errors": 0,
+          "stable": true,
+          "achieved": 76.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 88.80210184613539,
+          "errors": 0,
+          "stable": true,
+          "achieved": 113.64939693456948
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 88.07525475514417,
+          "errors": 0,
+          "stable": true,
+          "achieved": 113.75022615220723
+        }
+      ]
+    },
+    "queries_pos": {
+      "errors": 0,
+      "service1_ms": 5.79641580581665,
+      "compute_ms": {
+        "1": 5.386112213134766,
+        "2": 10.451871871948242,
+        "4": 21.166048049926758,
+        "8": 41.3930549621582
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 10.825443339600744,
+          "errors": 0,
+          "stable": true,
+          "achieved": 25.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 10.855496382174598,
+          "errors": 0,
+          "stable": true,
+          "achieved": 25.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 15.908050772767425,
+          "errors": 0,
+          "stable": true,
+          "achieved": 76.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 15.933858318777686,
+          "errors": 0,
+          "stable": true,
+          "achieved": 76.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 31.791721547453133,
+          "errors": 0,
+          "stable": true,
+          "achieved": 114.95040533518093
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 31.82714473569061,
+          "errors": 0,
+          "stable": true,
+          "achieved": 114.92485827899975
+        }
+      ]
+    }
+  },
+  "S-4096": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 0.5069440007209778,
+      "compute_ms": {
+        "1": 0.506496012210846,
+        "2": 0.8436800241470337,
+        "4": 1.4945919513702393,
+        "8": 2.7455999851226807
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 1.3864310170926697,
+          "errors": 0,
+          "stable": true,
+          "achieved": 535.5
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 1.3875765904255752,
+          "errors": 0,
+          "stable": true,
+          "achieved": 535.5
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 3.534682044330865,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1620.8797799620008
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 3.454001416419001,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1620.7735501083484
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 6.751969998965401,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2444.2111305036547
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 7.369769774837313,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2443.789254642735
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 0.4903680086135864,
+      "compute_ms": {
+        "1": 0.4907839894294739,
+        "2": 0.7622399926185608,
+        "4": 1.2902719974517822,
+        "8": 2.2889599800109863
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 1.2990181620737713,
+          "errors": 0,
+          "stable": true,
+          "achieved": 535.5
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 1.3001210459081636,
+          "errors": 0,
+          "stable": true,
+          "achieved": 535.5
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 2.772336768856847,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1620.9515741440987
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 2.8573900807269363,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1620.9617253679749
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 4.235848726178457,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2445.348199697299
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 4.559588708010294,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2444.7714336272506
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 0.4899199903011322,
+      "compute_ms": {
+        "1": 0.4903999865055084,
+        "2": 0.8028799891471863,
+        "4": 1.399616003036499,
+        "8": 2.531359910964966
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 1.309874063929505,
+          "errors": 0,
+          "stable": true,
+          "achieved": 535.5
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 1.3112018738071984,
+          "errors": 0,
+          "stable": true,
+          "achieved": 535.5
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 3.085850709481579,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1620.9320303458471
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 3.055760133688619,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1620.9382359697925
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 5.352931198714545,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2444.8289810372075
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 5.851706194515434,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2444.3623025141023
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 0.49167999625205994,
+      "compute_ms": {
+        "1": 0.49276798963546753,
+        "2": 0.8276159763336182,
+        "4": 1.4742399454116821,
+        "8": 2.719520092010498
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 1.3338498576674238,
+          "errors": 0,
+          "stable": true,
+          "achieved": 535.5
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 1.3290645942221953,
+          "errors": 0,
+          "stable": true,
+          "achieved": 535.5
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 3.2078360299522455,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1620.9004329866402
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 3.2243940550638865,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1620.8958296355654
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 6.4670985040425295,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2444.47566264261
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 7.068236676616164,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2444.2113039486862
+        }
+      ]
+    },
+    "rows_pos": {
+      "errors": 0,
+      "service1_ms": 0.47363200783729553,
+      "compute_ms": {
+        "1": 0.47360000014305115,
+        "2": 0.7892159819602966,
+        "4": 1.3816959857940674,
+        "8": 2.5040318965911865
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 1.220305878993243,
+          "errors": 0,
+          "stable": true,
+          "achieved": 535.5
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 1.2217247722187339,
+          "errors": 0,
+          "stable": true,
+          "achieved": 535.5
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 2.815754129567949,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1620.9548187917462
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 2.8994069222634797,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1620.958062698051
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 5.114519578325644,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2445.104972558374
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 5.554238674802393,
+          "errors": 0,
+          "stable": true,
+          "achieved": 2444.612977756104
+        }
+      ]
+    }
+  },
+  "S-8192": {
+    "stock": {
+      "errors": 0,
+      "service1_ms": 1.041856050491333,
+      "compute_ms": {
+        "1": 1.0386240482330322,
+        "2": 1.7868479490280151,
+        "4": 3.336832046508789,
+        "8": 6.397632122039795
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 2.933688127499013,
+          "errors": 0,
+          "stable": true,
+          "achieved": 223.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 2.942860467422693,
+          "errors": 0,
+          "stable": true,
+          "achieved": 223.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 6.575746450495787,
+          "errors": 0,
+          "stable": true,
+          "achieved": 676.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 6.714942246488675,
+          "errors": 0,
+          "stable": true,
+          "achieved": 676.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 13.443559232994414,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1018.9865984979506
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 13.876949550140258,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1018.847773326236
+        }
+      ]
+    },
+    "queries": {
+      "errors": 0,
+      "service1_ms": 0.9355840086936951,
+      "compute_ms": {
+        "1": 0.9399359822273254,
+        "2": 1.5177600383758545,
+        "4": 2.722368001937866,
+        "8": 5.095232009887695
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 2.5394021476044424,
+          "errors": 0,
+          "stable": true,
+          "achieved": 223.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 2.5269464648685522,
+          "errors": 0,
+          "stable": true,
+          "achieved": 223.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 4.402686465970109,
+          "errors": 0,
+          "stable": true,
+          "achieved": 676.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 4.5176157067916165,
+          "errors": 0,
+          "stable": true,
+          "achieved": 676.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 6.980533248225943,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1019.2798721715504
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 7.574317588608133,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1019.1030950223836
+        }
+      ]
+    },
+    "rows": {
+      "errors": 0,
+      "service1_ms": 0.9985600113868713,
+      "compute_ms": {
+        "1": 1.0011199712753296,
+        "2": 1.697983980178833,
+        "4": 3.140928030014038,
+        "8": 5.986207962036133
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 2.766079138975952,
+          "errors": 0,
+          "stable": true,
+          "achieved": 223.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 2.764764838915257,
+          "errors": 0,
+          "stable": true,
+          "achieved": 223.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 5.748071633325405,
+          "errors": 0,
+          "stable": true,
+          "achieved": 676.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 5.931255197183027,
+          "errors": 0,
+          "stable": true,
+          "achieved": 676.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 10.70834116627323,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1019.1023430375766
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 11.31924404197948,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1018.9515411877214
+        }
+      ]
+    },
+    "positions": {
+      "errors": 0,
+      "service1_ms": 1.0209280252456665,
+      "compute_ms": {
+        "1": 1.0228159427642822,
+        "2": 1.769055962562561,
+        "4": 3.323904037475586,
+        "8": 6.371200084686279
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 2.8546938880513744,
+          "errors": 0,
+          "stable": true,
+          "achieved": 223.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 2.862917902942686,
+          "errors": 0,
+          "stable": true,
+          "achieved": 223.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 6.4105386663385415,
+          "errors": 0,
+          "stable": true,
+          "achieved": 676.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 6.529764763036914,
+          "errors": 0,
+          "stable": true,
+          "achieved": 676.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 13.085484635672218,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1019.0338367095499
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 13.503091065543106,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1018.8996983368855
+        }
+      ]
+    },
+    "queries_pos": {
+      "errors": 0,
+      "service1_ms": 0.9219840168952942,
+      "compute_ms": {
+        "1": 0.9259520173072815,
+        "2": 1.5038080215454102,
+        "4": 2.700767993927002,
+        "8": 5.068543910980225
+      },
+      "trials": [
+        {
+          "frac": 0.175,
+          "eager": false,
+          "p99": 2.491768577684007,
+          "errors": 0,
+          "stable": true,
+          "achieved": 223.0
+        },
+        {
+          "frac": 0.175,
+          "eager": true,
+          "p99": 2.491236716823942,
+          "errors": 0,
+          "stable": true,
+          "achieved": 223.0
+        },
+        {
+          "frac": 0.53,
+          "eager": false,
+          "p99": 4.237289855384841,
+          "errors": 0,
+          "stable": true,
+          "achieved": 676.0
+        },
+        {
+          "frac": 0.53,
+          "eager": true,
+          "p99": 4.3967437219704,
+          "errors": 0,
+          "stable": true,
+          "achieved": 676.0
+        },
+        {
+          "frac": 0.8,
+          "eager": false,
+          "p99": 6.825594369791052,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1019.3166108959704
+        },
+        {
+          "frac": 0.8,
+          "eager": true,
+          "p99": 7.270608189482543,
+          "errors": 0,
+          "stable": true,
+          "achieved": 1019.1511225273692
+        }
+      ]
+    }
+  }
+}

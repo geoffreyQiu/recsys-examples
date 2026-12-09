@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Per-run HSTU serving measurements</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.45 system-ui,sans-serif;color:#233744;background:#fff;margin:0}
+main{max-width:1080px;margin:28px auto;padding:0 20px}h1{font-size:clamp(22px,3vw,33px);margin:0}
+.intro{color:#49616b;margin:5px 0 18px}.controls{display:flex;gap:16px;align-items:end;flex-wrap:wrap}
+label{display:grid;gap:4px;font-size:13px;font-weight:600}select{padding:7px 10px;background:#fff;color:inherit;border:1px solid #a6b7ba;border-radius:5px;max-width:100%;font:inherit;font-size:14px}
+#figure{width:100%;height:min(56vh,510px);min-height:340px}#readout{min-height:3em;padding:10px 13px;background:#f4f8f8;border-left:3px solid #087e83;font-variant-numeric:tabular-nums}p.note{color:#526873;font-size:14px}
+@media(max-width:650px){main{padding:0 8px}.controls{gap:9px}.runselect{width:100%}#figure{height:480px}}
+</style>
+<script>__PLOTLY_LIBRARY__</script>
+</head><body><main>
+<h1>Remote KV serving measurements</h1>
+<p class="intro">Each marker is one per-tile CPU-verbs benchmark run. Choose a case, then hover over a marker or select a run to read its measurements.</p>
+<div class="controls">
+<label>Model<select id="model"><option>S</option><option>M</option><option>L</option></select></label>
+<label>History tokens<select id="length"><option value="1024">1,024</option><option value="4096">4,096</option><option value="8192">8,192</option><option value="16384">16,384</option><option value="32768">32,768</option></select></label>
+<label class="runselect">Inspect a run<select id="run"></select></label>
+</div>
+<div id="figure" role="img" aria-label="Per-run p99 latency and achieved throughput"></div>
+<div id="readout" aria-live="polite">Select a run to inspect its measurements.</div>
+<p class="note">The step gives the highest completion rate supported by at least three of five stable, error-free runs at the same load and policy. Markers include the fixed-batch controls. All runs returned zero request errors. You can zoom in to separate close measurements or use the run selector to inspect overlapping markers.</p>
+</main><script type="application/json" id="data">__STUDY_DATA__</script><script>
+const study=JSON.parse(document.getElementById('data').textContent);
+const model=document.getElementById('model'),len=document.getElementById('length'),select=document.getElementById('run');
+const fig=document.getElementById('figure'),readout=document.getElementById('readout');
+const dark='#293d50',turquoise='#087e83',orange='#c35622';
+const cfg={responsive:true,displaylogo:false,scrollZoom:true,modeBarButtonsToRemove:['lasso2d','select2d']};
+const fmt=(x,p=2)=>x.toLocaleString('en-US',{maximumFractionDigits:p});
+function current(){return study[model.value+'-'+len.value]}
+function showRun(){
+ const id=Number(select.value);const runs=current().runs;const r=runs[id];
+ let annotations=[];
+ if(!r||id<0){readout.textContent=runs.length+' measured runs in this case. Select a marker or a run to inspect it.'}
+ else {
+  readout.textContent='Model '+model.value+' · '+fmt(Number(len.value))+' tokens · p99 '+fmt(r.p99,4)+' ms · achieved '+fmt(r.achieved,4)+' req/s · offered '+fmt(r.offered,4)+' req/s · X='+r.x+' · batch cap '+r.bmax+' · mean batch '+fmt(r.mean_batch,3)+' · seed '+r.seed+' · '+(r.stable?'stable':'unstable')+' · '+r.errors+' request errors';
+  annotations=[{xref:'x',yref:'y',x:Math.log10(r.p99),y:r.achieved,text:'Selected run',showarrow:true,
+                ax:0,ay:r.achieved>Math.max(...runs.map(v=>v.achieved))*.65?48:-46,
+                arrowhead:2,arrowsize:.9,arrowcolor:dark,bgcolor:'#fff',borderpad:3,font:{size:12,color:dark}}];
+ }
+ Plotly.relayout(fig,{annotations});
+}
+function trace(rows,stable){
+ const picked=rows.map((r,i)=>({r,i})).filter(t=>t.r.stable===stable);
+ return {type:'scatter',mode:'markers',name:stable?'Stable run':'Unstable run',
+  x:picked.map(t=>t.r.p99),y:picked.map(t=>t.r.achieved),ids:picked.map(t=>String(t.i)),
+  customdata:picked.map(t=>[t.r.offered,t.r.x,t.r.bmax,t.r.seed,t.r.mean_batch,t.r.errors]),
+  marker:{size:stable?8:9,symbol:stable?'circle':'circle-open',color:stable?turquoise:orange,opacity:stable?.7:.85,line:{width:stable?0:1.3}},
+  hovertemplate:'p99 %{x:.4f} ms<br>Achieved %{y:,.3f} req/s<br>Offered %{customdata[0]:,.3f} req/s<br>X=%{customdata[1]} · cap %{customdata[2]} · mean batch %{customdata[4]:.2f}<br>Seed %{customdata[3]} · errors %{customdata[5]}<extra>'+ (stable?'Stable':'Unstable') +'</extra>'};
+}
+async function render(){
+ const {runs,curve}=current(); select.replaceChildren(new Option('Choose a measured run',-1));
+ runs.forEach((r,i)=>select.add(new Option(fmt(r.offered,2)+' req/s offered  ·  X='+r.x+'  ·  cap '+r.bmax+'  ·  seed '+r.seed,i)));
+ const xmin=Math.min(...runs.map(r=>r.p99))/1.18,xmax=Math.max(...runs.map(r=>r.p99))*1.2;
+ const x=curve.map(p=>p[0]),y=curve.map(p=>p[1]);x.push(Math.min(2000,xmax));y.push(y[y.length-1]);
+ const line={type:'scatter',mode:'lines',name:'Capacity (≥3 of 5 runs)',x,y,line:{shape:'hv',color:dark,width:1.7},hoverinfo:'skip'};
+ const layout={margin:{t:36,r:20,b:68,l:80},font:{family:'system-ui, sans-serif',color:dark},hovermode:'closest',
+  legend:{orientation:'h',x:0,y:1.12},xaxis:{title:'Measured p99 latency per run (ms)',type:'log',range:[Math.log10(xmin),Math.log10(xmax)],gridcolor:'#e5ebed'},
+  yaxis:{title:'Achieved throughput (requests/s)',range:[0,Math.max(...runs.map(r=>r.achieved))*1.1],gridcolor:'#dae2e4'},annotations:[]};
+ await Plotly.react(fig,[line,trace(runs,true),trace(runs,false)],layout,cfg);
+ readout.textContent=runs.length+' measured runs in this case. Select a marker or a run to inspect it.';
+}
+model.onchange=render;len.onchange=render;select.onchange=showRun;
+render().then(()=>{
+ const example=current().runs.findIndex(r=>r.x===8 && r.bmax===8 && r.seed===9001 && r.frac===0.9);
+ select.value=String(example);
+ showRun();
+ fig.on('plotly_click',ev=>{const p=ev.points[0];if(p.data.ids){select.value=p.data.ids[p.pointNumber];showRun()}});
+});
+</script></body></html>

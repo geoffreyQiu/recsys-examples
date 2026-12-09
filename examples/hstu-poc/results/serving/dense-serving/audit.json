@@ -1,0 +1,18 @@
+{
+  "cases": 15,
+  "new_loads": 287,
+  "new_runs": 1585,
+  "anchor_groups": 30,
+  "screening_runs": 302,
+  "screen_errors": 0,
+  "measured_requests": 6455650,
+  "sent": 6915495,
+  "completed": 6915495,
+  "error_runs": 0,
+  "unstable_runs": 5,
+  "targets": 87,
+  "plotted": 544,
+  "job_ids": [
+    "6757179"
+  ]
+}

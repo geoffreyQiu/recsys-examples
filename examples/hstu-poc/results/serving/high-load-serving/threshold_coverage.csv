@@ -1,0 +1,9 @@
+gpu_busy_threshold_pct,budgets_meeting_p99_and_busy,earlier_nonsaturated_budgets
+90,506,511
+95,506,511
+97,506,511
+98,506,511
+99,504,511
+99.5,420,511
+99.9,0,511
+100,0,511

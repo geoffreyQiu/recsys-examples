@@ -1,0 +1,5317 @@
+{
+  "L-32768": {
+    "lane": 0,
+    "base": 23.00366759300232,
+    "previous_plateau": 21.92787136250468,
+    "old_fractions": [
+      0.01,
+      0.035,
+      0.1,
+      0.15811,
+      0.19882,
+      0.25,
+      0.45,
+      0.65,
+      0.8,
+      0.9,
+      0.95,
+      0.98,
+      1.0,
+      1.03
+    ],
+    "points": [
+      {
+        "kind": "dense",
+        "frac": 0.0225,
+        "lo": 0.01,
+        "hi": 0.035,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.0675,
+        "lo": 0.035,
+        "hi": 0.1,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.12906,
+        "lo": 0.1,
+        "hi": 0.15811,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.22441,
+        "lo": 0.19882,
+        "hi": 0.25,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.29,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.33,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.37,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.41,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.49,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.53,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.57,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.61,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.6875,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.725,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.7625,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.83333,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.86667,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.925,
+        "lo": 0.9,
+        "hi": 0.95,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.25,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.8,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      }
+    ]
+  },
+  "S-4096": {
+    "lane": 1,
+    "base": 1962.9796346028645,
+    "previous_plateau": 1935.0609742766328,
+    "old_fractions": [
+      0.01,
+      0.035,
+      0.1,
+      0.25,
+      0.45,
+      0.65,
+      0.8,
+      0.9,
+      0.95,
+      0.98,
+      1.0,
+      1.03
+    ],
+    "points": [
+      {
+        "kind": "dense",
+        "frac": 0.0225,
+        "lo": 0.01,
+        "hi": 0.035,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.0675,
+        "lo": 0.035,
+        "hi": 0.1,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.1375,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.175,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.2125,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.29,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.33,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.37,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.41,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.49,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.53,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.57,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.61,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.6875,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.725,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.7625,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.83333,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.86667,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.925,
+        "lo": 0.9,
+        "hi": 0.95,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.965,
+        "lo": 0.95,
+        "hi": 0.98,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.25,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.8,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      }
+    ]
+  },
+  "M-32768": {
+    "lane": 1,
+    "base": 46.00733518600464,
+    "previous_plateau": 43.96501121005401,
+    "old_fractions": [
+      0.01,
+      0.035,
+      0.1,
+      0.25,
+      0.45,
+      0.54083,
+      0.59291,
+      0.65,
+      0.8,
+      0.9,
+      0.95,
+      0.98,
+      1.0,
+      1.03
+    ],
+    "points": [
+      {
+        "kind": "dense",
+        "frac": 0.0225,
+        "lo": 0.01,
+        "hi": 0.035,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.0675,
+        "lo": 0.035,
+        "hi": 0.1,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.1375,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.175,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.2125,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.29,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.33,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.37,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.41,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.49542,
+        "lo": 0.45,
+        "hi": 0.54083,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.56687,
+        "lo": 0.54083,
+        "hi": 0.59291,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.62146,
+        "lo": 0.59291,
+        "hi": 0.65,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.6875,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.725,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.7625,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.83333,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.86667,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.925,
+        "lo": 0.9,
+        "hi": 0.95,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.8,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      }
+    ]
+  },
+  "S-1024": {
+    "lane": 2,
+    "base": 7851.918538411458,
+    "previous_plateau": 7451.887032387823,
+    "old_fractions": [
+      0.01,
+      0.035,
+      0.1,
+      0.25,
+      0.45,
+      0.65,
+      0.8,
+      0.9,
+      0.95,
+      0.98,
+      1.0,
+      1.03
+    ],
+    "points": [
+      {
+        "kind": "dense",
+        "frac": 0.0225,
+        "lo": 0.01,
+        "hi": 0.035,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.0675,
+        "lo": 0.035,
+        "hi": 0.1,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.1375,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.175,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.2125,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.29,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.33,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.37,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.41,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.49,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.53,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.57,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.61,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.6875,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.725,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.7625,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.83333,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.86667,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.925,
+        "lo": 0.9,
+        "hi": 0.95,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            16
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.25,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.8,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      }
+    ]
+  },
+  "L-16384": {
+    "lane": 2,
+    "base": 46.00733518600464,
+    "previous_plateau": 43.96513369424031,
+    "old_fractions": [
+      0.01,
+      0.035,
+      0.1,
+      0.25,
+      0.45,
+      0.54083,
+      0.59291,
+      0.65,
+      0.8,
+      0.9,
+      0.95,
+      0.98,
+      1.0,
+      1.03
+    ],
+    "points": [
+      {
+        "kind": "dense",
+        "frac": 0.0225,
+        "lo": 0.01,
+        "hi": 0.035,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.0675,
+        "lo": 0.035,
+        "hi": 0.1,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.1375,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.175,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.2125,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.29,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.33,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.37,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.41,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.49542,
+        "lo": 0.45,
+        "hi": 0.54083,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.56687,
+        "lo": 0.54083,
+        "hi": 0.59291,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.62146,
+        "lo": 0.59291,
+        "hi": 0.65,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.6875,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.725,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.7625,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.83333,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.86667,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.925,
+        "lo": 0.9,
+        "hi": 0.95,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.8,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      }
+    ]
+  },
+  "M-1024": {
+    "lane": 3,
+    "base": 1472.2347259521484,
+    "previous_plateau": 1457.122555991053,
+    "old_fractions": [
+      0.01,
+      0.035,
+      0.1,
+      0.25,
+      0.45,
+      0.65,
+      0.8,
+      0.9,
+      0.95,
+      0.98,
+      1.0,
+      1.03
+    ],
+    "points": [
+      {
+        "kind": "dense",
+        "frac": 0.0225,
+        "lo": 0.01,
+        "hi": 0.035,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.0675,
+        "lo": 0.035,
+        "hi": 0.1,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.1375,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.175,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.2125,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.29,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.33,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.37,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.41,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.49,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.53,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.57,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.61,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.6875,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.725,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.7625,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.83333,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.86667,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.925,
+        "lo": 0.9,
+        "hi": 0.95,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.965,
+        "lo": 0.95,
+        "hi": 0.98,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.8,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      }
+    ]
+  },
+  "S-32768": {
+    "lane": 3,
+    "base": 245.37245432535806,
+    "previous_plateau": 236.61487554650105,
+    "old_fractions": [
+      0.01,
+      0.035,
+      0.1,
+      0.15811,
+      0.19882,
+      0.25,
+      0.45,
+      0.65,
+      0.8,
+      0.9,
+      0.95,
+      0.98,
+      1.0,
+      1.03
+    ],
+    "points": [
+      {
+        "kind": "dense",
+        "frac": 0.0225,
+        "lo": 0.01,
+        "hi": 0.035,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.0675,
+        "lo": 0.035,
+        "hi": 0.1,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.12906,
+        "lo": 0.1,
+        "hi": 0.15811,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.22441,
+        "lo": 0.19882,
+        "hi": 0.25,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.29,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.33,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.37,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.41,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.49,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.53,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.57,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.61,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.6875,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.725,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.7625,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.83333,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.86667,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.925,
+        "lo": 0.9,
+        "hi": 0.95,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.25,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.8,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      }
+    ]
+  },
+  "L-4096": {
+    "lane": 4,
+    "base": 184.02934074401855,
+    "previous_plateau": 177.0443791599741,
+    "old_fractions": [
+      0.01,
+      0.035,
+      0.05916,
+      0.07692,
+      0.1,
+      0.25,
+      0.45,
+      0.65,
+      0.8,
+      0.9,
+      0.95,
+      0.98,
+      1.0,
+      1.03
+    ],
+    "points": [
+      {
+        "kind": "dense",
+        "frac": 0.0225,
+        "lo": 0.01,
+        "hi": 0.035,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.04708,
+        "lo": 0.035,
+        "hi": 0.05916,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.06804,
+        "lo": 0.05916,
+        "hi": 0.07692,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.08846,
+        "lo": 0.07692,
+        "hi": 0.1,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.1375,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.175,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.2125,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.29,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.33,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.37,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.41,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.49,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.53,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.57,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.61,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.6875,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.725,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.7625,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.83333,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.86667,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.925,
+        "lo": 0.9,
+        "hi": 0.95,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.8,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      }
+    ]
+  },
+  "M-16384": {
+    "lane": 4,
+    "base": 92.01467037200928,
+    "previous_plateau": 85.63831618400597,
+    "old_fractions": [
+      0.01,
+      0.035,
+      0.1,
+      0.25,
+      0.45,
+      0.65,
+      0.8,
+      0.9,
+      0.95,
+      0.98,
+      1.0,
+      1.03
+    ],
+    "points": [
+      {
+        "kind": "dense",
+        "frac": 0.0225,
+        "lo": 0.01,
+        "hi": 0.035,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.0675,
+        "lo": 0.035,
+        "hi": 0.1,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.1375,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.175,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.2125,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.29,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.33,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.37,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.41,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.49,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.53,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.57,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.61,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.6875,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.725,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.7625,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.83333,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.86667,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.925,
+        "lo": 0.9,
+        "hi": 0.95,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.8,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      }
+    ]
+  },
+  "L-1024": {
+    "lane": 5,
+    "base": 736.1173629760742,
+    "previous_plateau": 727.9923994445633,
+    "old_fractions": [
+      0.01,
+      0.035,
+      0.1,
+      0.25,
+      0.45,
+      0.65,
+      0.72111,
+      0.8,
+      0.9,
+      0.95,
+      0.98,
+      1.0,
+      1.03
+    ],
+    "points": [
+      {
+        "kind": "dense",
+        "frac": 0.0225,
+        "lo": 0.01,
+        "hi": 0.035,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.0675,
+        "lo": 0.035,
+        "hi": 0.1,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.1375,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.175,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.2125,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.29,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.33,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.37,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.41,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.49,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.53,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.57,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.61,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.68556,
+        "lo": 0.65,
+        "hi": 0.72111,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.76056,
+        "lo": 0.72111,
+        "hi": 0.8,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.83333,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.86667,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.925,
+        "lo": 0.9,
+        "hi": 0.95,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.965,
+        "lo": 0.95,
+        "hi": 0.98,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.25,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.8,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      }
+    ]
+  },
+  "M-8192": {
+    "lane": 5,
+    "base": 184.02934074401855,
+    "previous_plateau": 177.0298465369376,
+    "old_fractions": [
+      0.01,
+      0.035,
+      0.05916,
+      0.07692,
+      0.1,
+      0.25,
+      0.45,
+      0.65,
+      0.8,
+      0.9,
+      0.95,
+      0.98,
+      1.0,
+      1.03
+    ],
+    "points": [
+      {
+        "kind": "dense",
+        "frac": 0.0225,
+        "lo": 0.01,
+        "hi": 0.035,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.04708,
+        "lo": 0.035,
+        "hi": 0.05916,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.06804,
+        "lo": 0.05916,
+        "hi": 0.07692,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.08846,
+        "lo": 0.07692,
+        "hi": 0.1,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.1375,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.175,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.2125,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.29,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.33,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.37,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.41,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.49,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.53,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.57,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.61,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.6875,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.725,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.7625,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.83333,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.86667,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.925,
+        "lo": 0.9,
+        "hi": 0.95,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.8,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      }
+    ]
+  },
+  "S-8192": {
+    "lane": 6,
+    "base": 981.4898173014323,
+    "previous_plateau": 970.2997637861628,
+    "old_fractions": [
+      0.01,
+      0.035,
+      0.1,
+      0.25,
+      0.45,
+      0.65,
+      0.72111,
+      0.8,
+      0.9,
+      0.95,
+      0.98,
+      1.0,
+      1.03
+    ],
+    "points": [
+      {
+        "kind": "dense",
+        "frac": 0.0225,
+        "lo": 0.01,
+        "hi": 0.035,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.0675,
+        "lo": 0.035,
+        "hi": 0.1,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.1375,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.175,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.2125,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.29,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.33,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.37,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.41,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.49,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.53,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.57,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.61,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.68556,
+        "lo": 0.65,
+        "hi": 0.72111,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.76056,
+        "lo": 0.72111,
+        "hi": 0.8,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.83333,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.86667,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.925,
+        "lo": 0.9,
+        "hi": 0.95,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.965,
+        "lo": 0.95,
+        "hi": 0.98,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.25,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.8,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      }
+    ]
+  },
+  "L-8192": {
+    "lane": 6,
+    "base": 92.01467037200928,
+    "previous_plateau": 85.64192020498018,
+    "old_fractions": [
+      0.01,
+      0.035,
+      0.1,
+      0.25,
+      0.45,
+      0.65,
+      0.8,
+      0.9,
+      0.95,
+      0.98,
+      1.0,
+      1.03
+    ],
+    "points": [
+      {
+        "kind": "dense",
+        "frac": 0.0225,
+        "lo": 0.01,
+        "hi": 0.035,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.0675,
+        "lo": 0.035,
+        "hi": 0.1,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.1375,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.175,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.2125,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.29,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.33,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.37,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.41,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.49,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.53,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.57,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.61,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.6875,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.725,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.7625,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.83333,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.86667,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.925,
+        "lo": 0.9,
+        "hi": 0.95,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.25,
+        "policies": [
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.8,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      }
+    ]
+  },
+  "M-4096": {
+    "lane": 7,
+    "base": 368.0586814880371,
+    "previous_plateau": 355.890160022722,
+    "old_fractions": [
+      0.01,
+      0.035,
+      0.1,
+      0.25,
+      0.33541,
+      0.3885,
+      0.45,
+      0.65,
+      0.8,
+      0.9,
+      0.95,
+      0.98,
+      1.0,
+      1.03
+    ],
+    "points": [
+      {
+        "kind": "dense",
+        "frac": 0.0225,
+        "lo": 0.01,
+        "hi": 0.035,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.0675,
+        "lo": 0.035,
+        "hi": 0.1,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.1375,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.175,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.2125,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.2927,
+        "lo": 0.25,
+        "hi": 0.33541,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.36196,
+        "lo": 0.33541,
+        "hi": 0.3885,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.41925,
+        "lo": 0.3885,
+        "hi": 0.45,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.49,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.53,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.57,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.61,
+        "lo": 0.45,
+        "hi": 0.65,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.6875,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.725,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.7625,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.83333,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.86667,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.925,
+        "lo": 0.9,
+        "hi": 0.95,
+        "policies": [
+          [
+            16,
+            8
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.965,
+        "lo": 0.95,
+        "hi": 0.98,
+        "policies": [
+          [
+            8,
+            8
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.8,
+        "policies": [
+          [
+            16,
+            8
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      }
+    ]
+  },
+  "S-16384": {
+    "lane": 7,
+    "base": 490.7449086507161,
+    "previous_plateau": 481.47356012041973,
+    "old_fractions": [
+      0.01,
+      0.035,
+      0.1,
+      0.25,
+      0.45,
+      0.54083,
+      0.59291,
+      0.65,
+      0.8,
+      0.9,
+      0.95,
+      0.98,
+      1.0,
+      1.03
+    ],
+    "points": [
+      {
+        "kind": "dense",
+        "frac": 0.0225,
+        "lo": 0.01,
+        "hi": 0.035,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.0675,
+        "lo": 0.035,
+        "hi": 0.1,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 400,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.1375,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.175,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.2125,
+        "lo": 0.1,
+        "hi": 0.25,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.29,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.33,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.37,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.41,
+        "lo": 0.25,
+        "hi": 0.45,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.49542,
+        "lo": 0.45,
+        "hi": 0.54083,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.56687,
+        "lo": 0.54083,
+        "hi": 0.59291,
+        "policies": [
+          [
+            4,
+            4
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.62146,
+        "lo": 0.59291,
+        "hi": 0.65,
+        "policies": [
+          [
+            2,
+            2
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.6875,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.725,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.7625,
+        "lo": 0.65,
+        "hi": 0.8,
+        "policies": [
+          [
+            2,
+            2
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.83333,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.86667,
+        "lo": 0.8,
+        "hi": 0.9,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.925,
+        "lo": 0.9,
+        "hi": 0.95,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "dense",
+        "frac": 0.965,
+        "lo": 0.95,
+        "hi": 0.98,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.25,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      },
+      {
+        "kind": "anchor",
+        "frac": 0.8,
+        "policies": [
+          [
+            4,
+            4
+          ]
+        ],
+        "min_requests": 800,
+        "min_seconds": 8
+      }
+    ]
+  }
+}

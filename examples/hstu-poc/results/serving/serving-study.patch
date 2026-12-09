@@ -1,0 +1,1337 @@
+diff --git a/examples/hstu-poc/attn/hstu_hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp b/examples/hstu-poc/attn/hstu_hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp
+--- a/examples/hstu-poc/attn/hstu_hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp
++++ b/examples/hstu-poc/attn/hstu_hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp
+@@ -506,7 +506,14 @@
+     // mode 4 (CPU verbs, direct): *kv_ready is the worker's 64-bit progress word (seq << 32 | steps) in host-mapped
+     // memory, read over PCIe with system-scope acquire; no relay kernel, no per-request reset
+     // mode 5 (raw GDAKI, post kernel outside the graph): the same 64-bit seq-tagged word in device memory (gpu scope)
+-    const uint32_t kv_want = (kv_tile_mode == 4 || kv_tile_mode == 5) ? *mainloop_params.kv_seq : 0u;
++    // Mode 7: a replay describes consecutive FIFO ring slots and request tags.
++    // Its 64-bit descriptor is written on the compute stream before graph launch.
++    const uint64_t batch_desc = kv_tile_mode == 7
++        ? *reinterpret_cast<const uint64_t*>(mainloop_params.kv_seq) : 0;
++    const uint32_t kv_want = kv_tile_mode == 7 ? static_cast<uint32_t>(batch_desc) + bidb
++        : (kv_tile_mode == 4 || kv_tile_mode == 5) ? *mainloop_params.kv_seq : 0u;
++    const int slot_stride = (mainloop_params.kv_wait_mode >> 24) & 0x7f;
++    const int progress_offset = kv_tile_mode == 7 ? ((batch_desc >> 32) + bidb) * slot_stride : 0;
+     auto tile_wait = [&](int nb) {
+       // mode 6 (raw GDAKI single stream, no publisher): the producer checks the NIC's completion entries itself.
+       // kv_ready: this layer's watch words [steps][nqp] (uint64, written by the request's post kernel, which completed
+@@ -570,7 +577,7 @@
+           }
+         }
+       }
+-      if (kv_tile_mode == 4) {
++      if (kv_tile_mode == 4 || kv_tile_mode == 7) {
+         const int start = nb * static_cast<int>(get<1>(TileShape_MNK{}));
+         if (start < kv_hist_len) {
+           const int need = (kv_hist_len - start + kv_tile_rows - 1) / kv_tile_rows;
+@@ -580,7 +587,7 @@
+             int spins = 0;
+             do {
+               asm volatile("ld.acquire.sys.global.u64 %0, [%1];" : "=l"(p)
+-                           : "l"(reinterpret_cast<const unsigned long long*>(mainloop_params.kv_ready)) : "memory");
++                           : "l"(reinterpret_cast<const unsigned long long*>(mainloop_params.kv_ready) + progress_offset) : "memory");
+               got = (uint32_t)(p >> 32) == kv_want ? (int)(p & 0xffffffffull) : 0;
+               ++spins;
+             } while (got < need);
+diff --git a/examples/hstu-poc/csrc/verbs_kv.h b/examples/hstu-poc/csrc/verbs_kv.h
+--- a/examples/hstu-poc/csrc/verbs_kv.h
++++ b/examples/hstu-poc/csrc/verbs_kv.h
+@@ -39,7 +39,7 @@
+   // the worker, which polls at once; post_rest() then posts the remaining layers from the calling thread (after the
+   // caller has launched the request's graph). Without inline posting the worker posts everything as before.
+   void post_reads_tiled(const int64_t* segs, const int* layer_ptr, int n_layers, uint32_t seq, int64_t tile_bytes,
+-                        int first_layers = 0);
++                        int first_layers = 0, int progress_slot = 0);
+   void post_rest();
+   // segs: host array of 4 x int64 {remote offset, local offset, bytes, tag}; layer_ptr: [n_layers + 1]
+   void post_reads(const int64_t* segs, const int* layer_ptr, int n_layers, uint32_t seq);
+diff --git a/examples/hstu-poc/csrc/verbs_kv.cpp b/examples/hstu-poc/csrc/verbs_kv.cpp
+--- a/examples/hstu-poc/csrc/verbs_kv.cpp
++++ b/examples/hstu-poc/csrc/verbs_kv.cpp
+@@ -48,6 +48,7 @@
+   // tiled reads (per-tile waits): every segment split into chunks of tile_bytes posted from its END backwards (the
+   // attention consumes key blocks last-to-first); step k of a layer = chunk k of every segment of the layer
+   int64_t tile_bytes = 0;
++  int progress_slot = 0;  // GPU progress words are laid out [slot][layer].
+   std::vector<std::vector<int>> step_cnt;
+   std::vector<int> n_steps;
+ };
+@@ -261,7 +262,7 @@
+           // order: seq, the high DW, never shows ahead of its steps), then sfence to push it out at once instead of
+           // at the next serializing event
+           std::atomic_thread_fence(std::memory_order_release);
+-          p->prog_gdr[l] = w;
++          p->prog_gdr[j.progress_slot * j.n_layers + l] = w;
+           _mm_sfence();
+         }
+         // the host word too (off the critical path once the GPU word is out): relay and direct sources on this
+@@ -710,7 +711,9 @@
+ }
+ 
+ void VerbsKV::post_reads_tiled(const int64_t* segs, const int* layer_ptr, int n_layers, uint32_t seq,
+-                               int64_t tile_bytes, int first_layers) {
++                               int64_t tile_bytes, int first_layers, int progress_slot) {
++  if (progress_slot < 0 || (static_cast<int64_t>(progress_slot) + 1) * n_layers > 65536 / sizeof(uint64_t))
++    throw std::runtime_error("verbs: slot progress exceeds the GDRCopy page");
+   if (n_layers > p_->max_layers) throw std::runtime_error("verbs: too many layers");
+   if (p_->pend.active) throw std::runtime_error("verbs: post_rest() of the previous split request missing");
+   Job j;
+@@ -719,6 +722,7 @@
+   j.segs.assign(segs, segs + 4 * (size_t)layer_ptr[n_layers]);
+   j.seq = seq;
+   j.tile_bytes = tile_bytes;
++  j.progress_slot = progress_slot;
+   if (p_->inline_post && p_->done.load() == p_->submitted) {
+     if (first_layers > 0 && first_layers < n_layers) {
+       // split: post the first layers now, the rest in post_rest() after the caller launched the graph
+diff --git a/examples/hstu-poc/csrc/bindings.cpp b/examples/hstu-poc/csrc/bindings.cpp
+--- a/examples/hstu-poc/csrc/bindings.cpp
++++ b/examples/hstu-poc/csrc/bindings.cpp
+@@ -211,14 +211,14 @@
+       .def("progress_gdr_ptr", &VerbsKV::progress_gdr_device_ptr)
+       .def("post_reads_tiled",
+            [](VerbsKV& v, torch::Tensor segs, torch::Tensor layer_ptr, uint32_t seq, int64_t tile_bytes,
+-              int first_layers) {
++              int first_layers, int progress_slot) {
+              TORCH_CHECK(!segs.is_cuda() && segs.scalar_type() == torch::kInt64 && segs.is_contiguous(), "segs cpu int64");
+              TORCH_CHECK(!layer_ptr.is_cuda() && layer_ptr.scalar_type() == torch::kInt32, "layer_ptr cpu int32");
+              TORCH_CHECK(tile_bytes > 0, "tile_bytes > 0");
+              v.post_reads_tiled(segs.data_ptr<int64_t>(), layer_ptr.data_ptr<int>(), (int)layer_ptr.numel() - 1, seq,
+-                                tile_bytes, first_layers);
+-           },
+-           py::arg("segs"), py::arg("layer_ptr"), py::arg("seq"), py::arg("tile_bytes"), py::arg("first_layers") = 0)
++                                tile_bytes, first_layers, progress_slot);
++           },
++           py::arg("segs"), py::arg("layer_ptr"), py::arg("seq"), py::arg("tile_bytes"), py::arg("first_layers") = 0, py::arg("progress_slot") = 0)
+       .def("post_rest", &VerbsKV::post_rest)
+       .def("set_inline_post", &VerbsKV::set_inline_post)
+       .def("set_trace", &VerbsKV::set_trace)
+diff --git a/examples/hstu-poc/hstu_poc/serving2.py b/examples/hstu-poc/hstu_poc/serving2.py
+--- a/examples/hstu-poc/hstu_poc/serving2.py
++++ b/examples/hstu-poc/hstu_poc/serving2.py
+@@ -72,7 +72,7 @@
+ 
+ 
+ class _Common:
+-    def _account(self, rec, sizes, n, c0, wall, warmup_s, slo_ms, gpu_ms, extra):
++    def _account(self, rec, sizes, n, c0, wall, warmup_s, slo_ms, gpu_ms, extra, observation_s=0):
+         c1 = thread_cpu()
+         import threading
+         me = threading.get_native_id()
+@@ -81,7 +81,7 @@
+         rec = np.array(rec)
+         kept = rec[rec[:, 0] >= warmup_s]
+         lat = kept[:, 1]
+-        span = float((kept[:, 0] + kept[:, 1]).max() - warmup_s)
++        span = max(observation_s, float((kept[:, 0] + kept[:, 1]).max() - warmup_s))
+         ok = (lat <= slo_ms / 1e3) & (kept[:, 2] == 0)
+         res = dict(lat=lat, achieved=len(kept) / max(span, 1e-9), mean_batch=float(np.mean(sizes)), batches=len(sizes),
+                    slo_ms=slo_ms, success=float(ok.mean()), goodput=float(ok.sum()) / max(span, 1e-9),
+@@ -93,7 +93,7 @@
+ class FetchServer(_Common):
+     def __init__(self, model, cfg, L, C, kind, tr, E, window, pool_bytes, peer=None, n_ctx=4, max_batch=32, depth=2,
+                  chunks=2, n_slots=None, nic_gbs=49.4, check_every=8, seed=99, lead_ms=0.5, fetch_stream=None,
+-                 p4="5a"):
++                 p4="5a", verify_outputs=False):
+         """kind: 'raw' (raw GDAKI), 'gin' (GIN-GDAKI or GIN-Proxy by NCCL_GIN_TYPE), 'verbs' (CPU verbs).
+         p4: '5a' = a 1-thread wait kernel before each layer's attention; 'fused' = no per-layer kernels: a 1-thread
+         poller on a side branch of each batch graph publishes per-layer ready words (GDAKI: from the batch's newest
+@@ -107,14 +107,45 @@
+         if self.n_slots < 2:
+             raise torch.cuda.OutOfMemoryError("window holds fewer than 2 slots")
+         self.ring = Ring(cfg, window, L, C, self.n_slots)
++        self.verify_outputs = verify_outputs
++        self.split_pending = False
++        self.tile = p4 == "t4s"
++        if self.tile and kind != "verbs":
++            raise ValueError("t4s requires CPU verbs")
++        if self.tile:
++            self.tr.enable_gdr_progress()
++            self.tile_rows = ((max(128, -(-cfg.layers * 2 * L // 2048)) + 63) // 64) * 64
++            self.tile_bytes = self.tile_rows * self.ring.row
++            self.progress = self.tr.progress_gdr_ptr()
++            self.slot_desc = torch.zeros(1, dtype=torch.int64, device="cuda")
++            if self.n_slots * cfg.layers > 8192 or cfg.layers >= 128:
++                raise ValueError("ring progress does not fit the mapped page or mode")
++        if verify_outputs and kind != "verbs":
++            raise ValueError("validated serving currently requires CPU verbs")
++        self.variant = 0
++        self.ref_index = torch.zeros(1, dtype=torch.int64, device="cuda")
++        if verify_outputs:
++            # A request keeps its candidate IDs when the server chooses a different
++            # batch size. Both transport modes replay the same synthetic inputs.
++            gen = torch.Generator(device="cuda").manual_seed(seed)
++            candidates = torch.randint(cfg.n_items, (self.n_slots, C), generator=gen, device="cuda")
++            self.slot_items = candidates.repeat(2, 1)
++        self.output_errors = torch.zeros((), dtype=torch.int64, device="cuda")
+         self.bytes_per_req = cfg.layers * 2 * L * cfg.hd * 2
+         self.t_xfer = self.bytes_per_req / (nic_gbs * 1e9)
+         store_users = pool_bytes // (cfg.layers * 2 * L * cfg.hd * 2)
+         dev = torch.device("cuda")
+         self.lp_cpu, self.segs_cpu, self.segs_dev, self.check_rows = None, [], [], []
++        self.alternate = []
+         for s in range(self.n_slots):
+             user = (s * 7919) % store_users
+-            segs, lp = self.ring.plan(s, user, chunks)
++            pieces = 1 if self.tile else chunks
++            segs, lp = self.ring.plan(s, user, pieces)
++            if verify_outputs:
++                if store_users < 2:
++                    raise ValueError("validation needs two distinct source histories")
++                alt_segs, _ = self.ring.plan(s, (user + max(1, store_users // 2)) % store_users, pieces)
++                self.alternate.append(torch.tensor(alt_segs, dtype=torch.int64))
+             t = torch.tensor(segs, dtype=torch.int64)
+             self.segs_cpu.append(t)
+             if kind != "verbs":
+@@ -152,7 +183,7 @@
+                     self._poll = lambda: tr.poll(self.bt, cfg.layers, self.kseq, self.ready)  # noqa: E731
+                 else:
+                     self._poll = lambda: tr.poll(self.bt, cfg.layers, 0, n_ctx, self.kseq, self.ready)  # noqa: E731
+-        elif p4 != "5a":
++        elif p4 not in ("5a", "t4s"):
+             raise ValueError(f"serving p4 variant {p4}: 5a or fused")
+         self.posted = [torch.cuda.Event() for _ in range(self.n_slots)]
+         self.fs = fetch_stream or torch.cuda.Stream()      # GDAKI post kernels (P6: a small green context)
+@@ -188,15 +219,25 @@
+ 
+     def _attn(self, l, q, K, V, b, model):
+         from .attn_ext import hstu_fwd
++        if self.tile:
++            mode = 7 | (self.tile_rows << 8) | (self.cfg.layers << 24)
++            return hstu_fwd(q, K, V, b.cu_q, b.cu_k, b.max_q, b.max_k, model.cfg.max_len,
++                            b.num_targets, model.alpha, kv_ready=self.progress + 8 * l,
++                            kv_seq=self.slot_desc.data_ptr(), mode=mode)
+         return hstu_fwd(q, K, V, b.cu_q, b.cu_k, b.max_q, b.max_k, model.cfg.max_len, b.num_targets, model.alpha,
+                         kv_ready=self.ready.data_ptr() + 4 * l, kv_seq=self.kseq.data_ptr(), mode=1)
+ 
+-    def _post(self, s):
++    def _post(self, s, split=False):
+         if self.kind == "verbs":
+             key = id(self.tr)
+             seq = VerbsKVSource._engine_seq.get(key, 0) + 1
+             VerbsKVSource._engine_seq[key] = seq
+-            self.tr.post_reads(self.segs_cpu[s], self.lp_cpu, seq)
++            table = self.alternate[s] if self.variant else self.segs_cpu[s]
++            if self.tile:
++                self.tr.post_reads_tiled(table, self.lp_cpu, seq, self.tile_bytes, int(split), s)
++                self.split_pending = split
++            else:
++                self.tr.post_reads(table, self.lp_cpu, seq)
+             self.seqs[s] = seq
+             return
+         with torch.cuda.stream(self.fs):
+@@ -210,10 +251,16 @@
+         for s in range(s0, s0 + B):
+             self._post(s)
+ 
+-    def _arm(self, last):
++    def _arm(self, last, s0=None):
+         """Point the per-layer waits at slot `last` (the batch's newest request), on the compute stream."""
+         main = torch.cuda.current_stream()
+-        if self.kind == "verbs":
++        if s0 is None:
++            s0 = last
++        if self.verify_outputs:
++            self.ref_index.fill_(self.variant * self.n_slots + s0)
++        if self.tile:
++            self.slot_desc.fill_((s0 << 32) | (self.seqs[s0] & 0xffffffff))
++        elif self.kind == "verbs":
+             self.seq_dev.fill_(self.seqs[last])
+         else:
+             main.wait_event(self.posted[last])
+@@ -233,11 +280,68 @@
+             ev.record(self.check_stream)
+         return ev, k
+ 
+-    def run(self, qps, duration_s, warmup_s=1.0, seed=0, slo_ms=100.0, cotenant=None):
++    def build_references(self):
++        """Run an independent, fully landed stock-attention forward for each slot group and payload generation."""
++        if not self.verify_outputs:
++            raise ValueError("output verification is disabled")
++        for variant in (0, 1):
++            torch.cuda.synchronize()
++            self.variant = variant
++            for s in range(self.n_slots):
++                table = self.alternate[s] if variant else self.segs_cpu[s]
++                self.tr.post_reads(table, self.lp_cpu, 0)
++            self.tr.wait_idle()
++            bad_words = torch.zeros(1, dtype=torch.int64, device="cuda")
++            for s in range(self.n_slots):
++                table = self.alternate[s] if variant else self.segs_cpu[s]
++                rows = torch.stack((table[:, 1], table[:, 2], torch.zeros_like(table[:, 0]),
++                                    table[:, 0] // 8), 1).cuda()
++                self.E.check_pattern_gpu(self.ring.window, rows, self.seed, bad_words)
++            if bad_words.item():
++                raise RuntimeError("reference history failed independent byte-pattern verification")
++            for B, ex in self.ex.items():
++                compact = Batch([self.L] * B, [self.C] * B)
++                for s0 in range(self.n_slots - B + 1):
++                    start, end = s0 * self.ring.R, (s0 + B) * self.ring.R
++                    def kv(layer):
++                        k, v = self.ring.kv(layer)
++                        return k[start:end], v[start:end]
++                    items = self.slot_items[s0:s0 + B].reshape(-1)
++                    x = self.model.embed(items, None, compact.pos_q)
++                    y = self.model.forward_cached(x, compact, kv)
++                    ex.refs[variant * self.n_slots + s0].copy_(y)
++                if not torch.isfinite(ex.refs).all().item():
++                    raise RuntimeError("nonfinite reference")
++        torch.cuda.synchronize()
++        self.variant = 0
++        single = self.ex[1].refs
++        distinguishable = (single[:self.n_slots] != single[self.n_slots:]).flatten(1).any(dim=1)
++        if not distinguishable.all().item():
++            raise RuntimeError("at least one slot has identical outputs for both reference histories")
++        self.output_errors.zero_()
++
++    def run(self, qps, duration_s, warmup_s=1.0, seed=0, slo_ms=100.0, cotenant=None,
++            max_inflight=None, batch_limit=None, fixed_window=False):
+         """cotenant: a Cotenant kept busy (two units queued) during the run; its completed units are counted."""
+         rng = np.random.default_rng(seed)
+-        n = int(qps * (duration_s + warmup_s))
+-        arrivals = np.cumsum(rng.exponential(1.0 / qps, size=n))
++        if fixed_window:
++            # Conditional Poisson arrivals in each window. Every seed sends the same
++            # number of measured requests; a quiet tail counts toward elapsed time.
++            warm = np.sort(rng.uniform(0, warmup_s, round(qps * warmup_s)))
++            measured = np.sort(rng.uniform(0, duration_s, max(1, round(qps * duration_s))))
++            arrivals = np.concatenate([warm, warmup_s + measured])
++            n = len(arrivals)
++        else:
++            n = int(qps * (duration_s + warmup_s))
++            arrivals = np.cumsum(rng.exponential(1.0 / qps, size=n))
++        limit = self.n_slots if max_inflight is None else max_inflight
++        bcap = self.buckets[-1] if batch_limit is None else batch_limit
++        if not 1 <= limit <= self.n_slots or bcap < 1:
++            raise ValueError("invalid request or batch limit")
++        self.output_errors.zero_()
++        torch.cuda.synchronize()
++        admitted = 0
++        peak_active = 0
+         cot, cot_done = deque(), 0
+         waiting, posted, inflight, finished = deque(), deque(), deque(), deque()
+         head, used, nic_free = 0, 0, 0.0
+@@ -276,21 +380,27 @@
+                     err = int(bad > 0)
+                 rec.extend((a, b["t"] - a, err) for a in b["arr"])
+                 used -= b["B"]                                         # slots free in ring order
+-            while waiting and used < self.n_slots:                     # post transfers in arrival order
++            while waiting and used < limit:                     # post transfers in arrival order
+                 s = head
+                 head = (head + 1) % self.n_slots
+                 used += 1
+                 a = waiting.popleft()
+-                self._post(s)
++                self.variant = ((admitted // self.n_slots) % 2) if self.verify_outputs else 0
++                split = self.tile and not posted and not inflight and (not waiting or limit == 1)
++                self._post(s, split=split)
++                admitted += 1
++                peak_active = max(peak_active, used)
+                 t = time.perf_counter() - t0
+                 nic_free = max(nic_free, t) + self.t_xfer
+-                posted.append((s, a, nic_free))
++                posted.append((s, a, nic_free, self.variant))
++                if split:
++                    break
+             while posted and len(inflight) < self.depth:              # form compute batches
+                 t_start = now if not inflight else max(now, inflight[-1]["fin"])
+                 if inflight and t_start - now > self.lead:
+                     break
+                 k = 0
+-                for s, a, land in posted:
++                for s, a, land, variant in posted:
+                     if land > t_start + self.slack:
+                         break
+                     k += 1
+@@ -299,14 +409,15 @@
+                         break
+                     k = 1                                              # idle GPU: start now, waits overlap the transfer
+                 s0 = posted[0][0]
+-                B = pow2_floor(min(k, self.n_slots - s0, self.buckets[-1]))
++                B = pow2_floor(min(k, self.n_slots - s0, self.buckets[-1], bcap))
+                 batch = [posted.popleft() for _ in range(B)]
+                 ex = self.ex[B]
++                self.variant = batch[0][3]
+                 ex.launch(s0, batch[-1][0])
+                 land_last = batch[-1][2]
+                 c = self.compute_ms[B] / 1e3
+                 fin = max(t_start + c, land_last + c / self.cfg.layers)
+-                inflight.append(dict(done=ex.done, s0=s0, B=B, arr=[a for _, a, _ in batch], fin=fin, k=nb))
++                inflight.append(dict(done=ex.done, s0=s0, B=B, arr=[request[1] for request in batch], fin=fin, k=nb))
+                 ex.done = torch.cuda.Event()                           # each batch keeps its own completion event
+                 nb += 1
+                 sizes.append(B)
+@@ -314,9 +425,15 @@
+         wall = time.perf_counter() - t0
+         if cotenant is not None:
+             torch.cuda.synchronize()
++        if len(rec) != n:
++            raise RuntimeError("admitted requests did not drain")
+         return self._account(rec, sizes, n, c0, wall, warmup_s, slo_ms, gpu_ms,
+-                             dict(checks=n_checks, bad_words=bad_words, n_slots=self.n_slots,
+-                                  cotenant_rate=cot_done / wall if cotenant is not None else None))
++                             dict(arrival_s=np.asarray([a for a, _, _ in rec if a >= warmup_s]) if fixed_window else None,
++                                  batch_hist={int(b): sizes.count(b) for b in set(sizes)} if fixed_window else None,
++                                  output_errors=int(self.output_errors.item()), sent=n, completed=len(rec),
++                                  peak_active=peak_active, checks=n_checks, bad_words=bad_words, n_slots=self.n_slots,
++                                  cotenant_rate=cot_done / wall if cotenant is not None else None),
++                             observation_s=duration_s if fixed_window else 0)
+ 
+     def close(self):
+         torch.cuda.synchronize()
+@@ -337,10 +454,15 @@
+         dev = torch.device("cuda")
+         b = Batch([L] * B, [C] * B, device=dev)
+         self.b = b
++        if srv.verify_outputs:
++            self.refs = torch.zeros((2 * srv.n_slots, B * C, 8), dtype=cfg.dtype, device=dev)
+         self.cu_k0, self.q_dst0 = b.cu_k.clone(), b.q_dst.clone()
+         items = torch.randint(0, cfg.n_items, (b.total_q,), device=dev)
+ 
+-        def fwd():
++        def forward(items):
++            if srv.tile:
++                x = model.embed(items, None, b.pos_q)
++                return model.forward_cached(x, b, srv.ring.kv, attn_fn=srv._attn)
+             if srv.p4 == "fused":
+                 if srv.kind != "verbs":
+                     srv.E.seq_inc(srv.kseq)
+@@ -353,11 +475,25 @@
+                 return y
+             x = model.embed(items, None, b.pos_q)
+             return model.forward_cached(x, b, srv.ring.kv, before_attn=srv._wait)
++        def fwd():
++            if srv.verify_outputs:
++                batch_items = srv.slot_items.index_select(0, srv.ref_index + offsets).reshape(-1)
++            else:
++                batch_items = items
++            y = forward(batch_items)
++            if srv.verify_outputs:
++                expected = self.refs.index_select(0, srv.ref_index)[0]
++                bad = torch.ne(y, expected).view(B, -1).any(dim=1)
++                srv.output_errors.add_(bad.sum())
++            return y
++
++        if srv.verify_outputs:
++            offsets = torch.arange(B, device=dev, dtype=torch.int64)
+         self.items = items
+         self._keep = (fwd, items)
+         self.done = torch.cuda.Event()
+         srv._post_range(0, B)
+-        srv._arm(B - 1)
++        srv._arm(B - 1, 0)
+         st = torch.cuda.Stream()
+         st.wait_stream(torch.cuda.current_stream())
+         with torch.cuda.stream(st):
+@@ -375,8 +511,11 @@
+ 
+     def launch(self, s0, last):
+         self.set_slots(s0)
+-        self.srv._arm(last)
++        self.srv._arm(last, s0)
+         self.graph.replay()
++        if self.srv.split_pending:
++            self.srv.tr.post_rest()
++            self.srv.split_pending = False
+         self.done.record()
+ 
+     def close(self):
+diff --git a/examples/hstu-poc/bench/p5s.py b/examples/hstu-poc/bench/p5s.py
+--- a/examples/hstu-poc/bench/p5s.py
++++ b/examples/hstu-poc/bench/p5s.py
+@@ -30,7 +30,7 @@
+ def selftest(srv, model):
+     """The graph re-pointed at slots near the ring's end must give the same output as a plain forward over a
+     contiguous copy of the same K/V (the cu_seqlens_k / row-index rewrite is exact)."""
+-    B = 2
++    B = min(2, srv.buckets[-1])
+     ex = srv.ex[B]
+     s0 = srv.n_slots - B
+     srv._post_range(s0, B)
+@@ -68,7 +68,7 @@
+     ap.add_argument("--min-requests", type=int, default=2000, help="run each load point for about this many "
+                     "requests (5 s at least, --max-dur at most)")
+     ap.add_argument("--max-dur", type=float, default=15.0)
+-    ap.add_argument("--p4", default="5a", choices=["5a", "fused"], help="fetch: per-layer wait variant")
++    ap.add_argument("--p4", default="5a", choices=["5a", "fused", "t4s"], help="fetch wait implementation")
+     ap.add_argument("--tuned", action="store_true", help="CPU verbs: spinning worker and inline posting")
+     ap.add_argument("--stop", default="slo", choices=["slo", "sat"], help="slo: stop after two points failing the SLO; "
+                     "sat: keep going until two points are past saturation (achieved < 97%% of offered or p99 > "
+@@ -80,7 +80,15 @@
+                     "and post GDAKI transfers from an N-SM one")
+     ap.add_argument("--priority", action="store_true", help="P6: run the server's compute and posts on high-priority "
+                     "streams (the co-tenant stays at normal priority)")
++    ap.add_argument("--max-inflight", type=int, default=None,
++                    help="maximum individual fetch requests admitted before their ring slots are reclaimed")
+     a = ap.parse_args()
++    if a.max_inflight is not None and (a.strategy != "fetch" or a.max_inflight < 1):
++        ap.error("--max-inflight requires fetch and a positive bound")
++    if a.p4 == "t4s" and (a.strategy != "fetch" or a.transport != "verbs"):
++        ap.error("--p4 t4s requires --strategy fetch --transport verbs")
++    if a.p4 == "t4s":
++        a.tuned = True
+     rank, world, local = hd.init()
+     cfg = CONFIGS[a.config]
+     E = ext()
+@@ -158,8 +166,9 @@
+                     q = f * srv.ceiling
+                     dur = float(min(a.max_dur, max(5.0, a.min_requests / q)))
+                     with torch.cuda.stream(hp) if hp is not None else torch.cuda.stream(torch.cuda.current_stream()):
+-                        if cot is not None:
+-                            res = srv.run(q, dur, warmup_s=1.0, seed=int(q * 10) + 7, slo_ms=a.slo_ms, cotenant=cot)
++                        if a.strategy == "fetch":
++                            res = srv.run(q, dur, warmup_s=1.0, seed=int(q * 10) + 7, slo_ms=a.slo_ms,
++                                          cotenant=cot, max_inflight=a.max_inflight)
+                         else:
+                             res = srv.run(q, dur, warmup_s=1.0, seed=int(q * 10) + 7, slo_ms=a.slo_ms)
+                     lat = res.pop("lat")
+@@ -173,7 +182,7 @@
+                                p4=a.p4 if a.strategy == "fetch" else None, tuned=a.tuned, stop=a.stop,
+                                slo_cap_ms=a.slo_ms)
+                     rec = dict(tag=a.tag, config=a.config, strategy=label, kind=a.strategy, L=a.L, C=a.C,
+-                               depth=a.depth, chunks=a.chunks, frac=f, offered=q,
++                               depth=a.depth, chunks=a.chunks, max_inflight=a.max_inflight, frac=f, offered=q,
+                                ceiling=srv.ceiling, nic_ceiling=srv.nic_ceiling, gpu_ceiling=srv.gpu_ceiling,
+                                compute_ms=srv.compute_ms, selftest=err, n=len(lat),
+                                p50_ms=float(np.percentile(lat, 50) * 1e3), p90_ms=float(np.percentile(lat, 90) * 1e3),
+diff --git a/examples/hstu-poc/bench/serving_campaign.py b/examples/hstu-poc/bench/serving_campaign.py
+new file mode 100644
+--- /dev/null
++++ b/examples/hstu-poc/bench/serving_campaign.py
+@@ -0,0 +1,255 @@
++"""Verified B=1-sender CPU-verbs serving study. Run by scripts/serving_study.sbatch."""
++import argparse
++import datetime
++import gc
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++import time
++
++ROOT = Path(__file__).resolve().parents[1]
++sys.path.insert(0, str(ROOT))
++DATA = ROOT / "data"
++LOGS = ROOT / "logs"
++# One job, one matched NIC/GPU per experiment. Balance long-history, low-rate trials.
++CELLS = [
++    [('L', 32768)], [('S', 4096), ('M', 32768)],
++    [('S', 1024), ('L', 16384)], [('M', 1024), ('S', 32768)],
++    [('L', 4096), ('M', 16384)], [('L', 1024), ('M', 8192)],
++    [('S', 8192), ('L', 8192)], [('M', 4096), ('S', 16384)],
++]
++SCREEN = (0.45, 0.88, 1.0)
++RATES = (0.45, 0.9, 0.65, 0.25, 0.8, 0.95, 0.98, 1.0, 1.03, 0.1, 0.035, 0.01)
++REPEATS = 5
++
++
++def atomic_json(path, value):
++    tmp = path.with_suffix('.tmp')
++    tmp.write_text(json.dumps(value, separators=(',', ':'), allow_nan=False))
++    tmp.replace(path)
++
++
++def connect(lane):
++    import torch
++    import torch.distributed as dist
++    from p2 import NICS, WORKER_CORES, fill_pool
++    from hstu_poc.ext import ext
++    rank = int(os.environ['SLURM_PROCID'])
++    torch.set_num_threads(1)
++    torch.cuda.set_device(lane)
++    os.environ['MASTER_PORT'] = str(19500 + (int(os.environ['SLURM_JOB_ID']) % 2000) * 9 + lane)
++    dist.init_process_group('gloo', rank=rank, world_size=2, timeout=datetime.timedelta(hours=5))
++    E = ext()
++    pool = 16 * 2**30
++    size = 24 * 2**30 if rank == 0 else pool
++    tr = E.VerbsKV(NICS[lane], size, rank == 0, 4, 64, 0, WORKER_CORES[lane] if rank == 0 else -1)
++    info = [None, None]
++    dist.all_gather_object(info, tr.local_info())
++    tr.connect(info[1-rank])
++    if rank == 1:
++        fill_pool(E, tr.local(), 99)
++    else:
++        tr.set_spin(True)
++        tr.set_inline_post(True)
++        # One CPU for the arrival loop, a separate socket-local core for the verbs worker.
++        target = WORKER_CORES[lane] + 1
++        try:
++            os.sched_setaffinity(0, {target})
++        except OSError as e:
++            print(f'could not pin arrival thread to CPU {target}: {e}',flush=True)
++        print(f'GPU {lane}, NIC {NICS[lane]}, arrival CPU mask {sorted(os.sched_getaffinity(0))}, '
++              f'requested worker CPU {WORKER_CORES[lane]}',flush=True)
++    dist.barrier()
++    return rank, E, tr, pool
++
++
++def check_delayed(srv):
++    import torch
++    from hstu_poc.kvsource import VerbsKVSource
++    srv.output_errors.zero_()
++    for B in sorted(set([1, min(2, srv.buckets[-1]), srv.buckets[-1]])):
++        ex = srv.ex[B]
++        for variant, s0 in ((0, srv.n_slots-B), (1, 0)):
++            srv.variant = variant
++            for k, v in srv.ring.views:
++                for data in (k, v):
++                    data[s0*srv.ring.R:(s0+B)*srv.ring.R].zero_()
++            torch.cuda.synchronize()
++            seq = VerbsKVSource._engine_seq.get(id(srv.tr), 0) + 1
++            for i in range(B):
++                srv.seqs[s0+i] = seq+i
++            # The consumer is launched first. CUDA calls that synchronize the device
++            # are forbidden until the delayed CPU producer has posted every transfer.
++            ex.launch(s0, s0+B-1)
++            time.sleep(0.002)
++            if ex.done.query():
++                raise RuntimeError(f'graph completed before its KV reads were posted at slot {s0}, B={B}')
++            srv._post_range(s0, B)
++            torch.cuda.synchronize()
++    errors = srv.output_errors.item()
++    if errors:
++        raise RuntimeError(f'delayed producer or slot reuse failed for {errors} requests')
++    srv.variant = 0
++
++
++def trial(srv, folder, phase, frac, x, bmax, seed, base):
++    import numpy as np
++    path = folder / f'{phase}-f{frac:.5f}-x{x}-b{bmax}-s{seed}.json'
++    if path.exists():
++        return json.loads(path.read_text())
++    q = base * frac
++    screen = phase == 'screen'
++    dur = max(2., min(10., 80/q)) if screen else max(5., (120 if frac<=.01 else 220)/q)
++    warm = max(0.6, min(2., 12/q))
++    t = time.perf_counter()
++    res = srv.run(q, dur, warmup_s=warm, seed=seed, slo_ms=100, max_inflight=x,
++                  batch_limit=bmax, fixed_window=True)
++    if res['peak_active'] > x or max(res['batch_hist']) > bmax:
++        raise RuntimeError(f'server exceeded X={x} or batch limit {bmax}')
++    a = res.pop('arrival_s')
++    lat = res.pop('lat')*1000
++    order = np.argsort(a)
++    a, lat = a[order],lat[order]
++    h = max(1, len(lat)//2)
++    p99 = float(np.percentile(lat, 99))
++    p1 = float(np.percentile(lat[:h], 99))
++    p2 = float(np.percentile(lat[h:], 99)) if len(lat)>1 else p1
++    # Substantial tail growth over the run is evidence of an accumulating queue.
++    drift_limit = max(2*1000/base, dur*1000*0.01)
++    errors = int(res['output_errors']) + int(res['err_requests'])
++    r = dict(phase=phase, frac=frac, offered=q, x=x, bmax=bmax, seed=seed, duration=dur,
++             warmup=warm, n=len(lat), p99=p99, p99_first=p1, p99_last=p2,
++             max_ms=float(np.max(lat)), p50=float(np.median(lat)), stable=bool(
++                 res['achieved'] >= 0.97*q and p2-p1 <= drift_limit and res['sent']==res['completed']),
++             errors=errors, drift_limit_ms=drift_limit, elapsed=time.perf_counter()-t, **res)
++    if not screen:
++        np.savez_compressed(path.with_suffix('.npz'), arrival_s=a.astype('f4'), latency_ms=lat.astype('f4'))
++    atomic_json(path,r)
++    return r
++
++
++def study_cell(cfgname,L,lane,E,tr,pool,smoke):
++    import torch
++    from hstu_poc.model import HSTU, CONFIGS
++    from hstu_poc.serving2 import FetchServer
++    cfg=CONFIGS[cfgname]
++    folder=DATA / (os.environ.get('HPOC_SMOKE_NAME',f'smoke-{os.environ["SLURM_JOB_ID"]}') if smoke else f'{cfgname}-{L}')
++    folder.mkdir(exist_ok=True)
++    if (folder/'complete.json').exists(): return
++    nslots=min(16, pool//(cfg.layers*2*L*cfg.hd*2))
++    if smoke: nslots=4
++    model=HSTU(cfg)
++    base=None
++    for mode in ('t4s','fused'):
++        marker=folder/f'{mode}-complete.json'
++        if marker.exists(): continue
++        out=folder/mode
++        out.mkdir(exist_ok=True)
++        # Keep the number of captured batch sizes modest for high-history reference generation.
++        maxb=min(nslots,8)
++        srv=FetchServer(model,cfg,L,256,'verbs',tr,E,tr.local(),pool,n_slots=nslots,max_batch=maxb,
++                        check_every=0,verify_outputs=True,p4=mode)
++        print('capture',cfgname,L,mode,srv.compute_ms,flush=True)
++        srv.build_references()
++        check_delayed(srv)
++        print('reference and delayed producer PASS',cfgname,L,mode,flush=True)
++        base_path=folder/'base.json'
++        if base_path.exists(): base=json.loads(base_path.read_text())['base']
++        else:
++            base=srv.ceiling
++            atomic_json(base_path,dict(base=base,nic_ceiling=srv.nic_ceiling,gpu_ceiling=srv.gpu_ceiling,
++                                       gpu=lane,job=os.environ['SLURM_JOB_ID'],slots=srv.n_slots))
++        if smoke:
++            for x,b in ((1,1),(2,2),(4,4)):
++                r=trial(srv,out,'screen',.5,x,b,117,base)
++                if r['errors'] or r['peak_active']>x: raise RuntimeError(str(r))
++            print('SMOKE PASSED',flush=True)
++        else:
++            if mode=='t4s':
++                xs=[x for x in (1,2,4,8,16) if x<=srv.n_slots]
++                policies=[(x,b) for x in xs for b in sorted({1,min(x,maxb)})]
++                screens=[trial(srv,out,'screen',f,x,b,1109,base)
++                         for f in SCREEN for x,b in policies]
++                if any(r['errors'] for r in screens): print('SCREEN ERRORS: see raw observations',flush=True)
++                # Select an auto-batching candidate per load region on a disjoint seed;
++                # a cap of one is the fallback at light load. Keep X=1 as an independent control.
++                for f in RATES:
++                    region=min(SCREEN,key=lambda sf:abs(sf-f))
++                    candidates=[r for r in screens if r['frac']==region and r['errors']==0
++                                and r['bmax']==min(r['x'],maxb)]
++                    if not candidates: raise RuntimeError('all screening policies failed correctness')
++                    def score(r):
++                        return (not r['stable'], max(0.,.97-r['achieved']/r['offered']), r['p99'])
++                    selected=sorted(candidates,key=score)[:1 if f<=.01 else 2]
++                    best=selected[0]
++                    finalists={(r['x'],r['bmax']) for r in selected}
++                    if f in (.45,.9,.98):
++                        finalists.add((1,1))
++                        finalists.add((best['x'],1))
++                    atomic_json(out/f'policy-{f:.5f}.json',dict(x=best['x'],bmax=best['bmax']))
++                    for x,b in sorted(finalists):
++                        for i in range(REPEATS):
++                            trial(srv,out,'confirm',f,x,b,9001+127*i,base)
++                    print('confirmed',cfgname,L,f,'auto',best['x'],best['bmax'],flush=True)
++            else:
++                # Paired tuned whole-layer control at the same absolute rates and NIC.
++                for f in RATES:
++                    chosen=json.loads((folder/'t4s'/f'policy-{f:.5f}.json').read_text())
++                    for i in range(REPEATS):
++                        trial(srv,out,'control',f,chosen['x'],chosen['bmax'],9001+127*i,base)
++        srv.close()
++        del srv
++        gc.collect()
++        torch.cuda.empty_cache()
++        atomic_json(marker,dict(passed=True))
++    atomic_json(folder/'complete.json',dict(complete=True))
++
++
++def worker(lane,smoke):
++    import torch
++    import torch.distributed as dist
++    rank,E,tr,pool=connect(lane)
++    if rank==0:
++        with torch.inference_mode():
++            torch.manual_seed(1234)
++            for cfg,L in ([('M',1024)] if smoke else CELLS[lane]):
++                study_cell(cfg,L,lane,E,tr,pool,smoke)
++    dist.barrier()
++    tr.destroy()
++    dist.destroy_process_group()
++
++
++def launch(lane,smoke):
++    rank=os.environ['SLURM_PROCID']
++    job=os.environ['SLURM_JOB_ID']
++    log=LOGS/f'{job}-{"smoke" if smoke else "sweep"}-gpu{lane}-r{rank}.log'
++    with log.open('a',buffering=1) as f:
++        args=[sys.executable,'-u',__file__,'--lane',str(lane)]
++        if smoke: args.append('--smoke')
++        return subprocess.Popen(args,stdout=f,stderr=subprocess.STDOUT)
++
++
++if __name__=='__main__':
++    ap=argparse.ArgumentParser()
++    ap.add_argument('--lane',type=int)
++    ap.add_argument('--smoke',action='store_true')
++    args=ap.parse_args()
++    if args.lane is not None:
++        worker(args.lane,args.smoke)
++    else:
++        LOGS.mkdir(exist_ok=True)
++        DATA.mkdir(exist_ok=True)
++        if launch(0,True).wait(): raise SystemExit('smoke failed; see logs/')
++        print('paired smoke passed',flush=True)
++        pool=[launch(i,False) for i in range(len(CELLS))]
++        failed=[i for i,p in enumerate(pool) if p.wait()]
++        if failed: raise SystemExit(f'failed lanes {failed}; see logs/')
++        if os.environ['SLURM_PROCID']=='0':
++            os.environ.setdefault('MPLCONFIGDIR',str(ROOT/'build'/'mpl'))
++            subprocess.run([sys.executable,str(ROOT/'bench'/'analyze_serving.py'),
++                            str(DATA),str(ROOT/'report'),'--plot'],check=True)
++            subprocess.run([sys.executable,str(ROOT/'bench'/'report_serving.py'),
++                            str(DATA),str(ROOT/'report')],check=True)
++        print('CAMPAIGN COMPLETE',flush=True)
+diff --git a/examples/hstu-poc/bench/analyze_serving.py b/examples/hstu-poc/bench/analyze_serving.py
+new file mode 100644
+--- /dev/null
++++ b/examples/hstu-poc/bench/analyze_serving.py
+@@ -0,0 +1,124 @@
++"""Derive repeat-supported serving capacity from measured runs; render S/M/L curves."""
++import argparse
++import csv
++import json
++from collections import defaultdict
++from pathlib import Path
++from statistics import median
++
++MODELS = ('S','M','L')
++LENGTHS = (1024,4096,8192,16384,32768)
++TARGETS = (.25,.5,.75,1,1.5,2,3,4,5,7.5,10,15,20,30,50,75,100,150,200,300,500,750,1000,1500,2000)
++COLS = ('model','tokens','mode','p99_target_ms','stable_req_s','offered_req_s','max_inflight','batch_cap',
++        'passing_runs','total_runs','joint_support','median_p99_ms','mean_batch','measured_requests','status')
++
++def groups(data):
++    by=defaultdict(list)
++    for model in MODELS:
++        for length in LENGTHS:
++            for mode in ('t4s','fused'):
++                d=data/f'{model}-{length}'/mode
++                for path in sorted(d.glob('*-f*.json')):
++                    r=json.loads(path.read_text())
++                    if r['phase']=='screen': continue
++                    by[(model,length,mode,r['frac'],r['x'],r['bmax'])].append(r)
++    return by
++
++def frontiers(by):
++    points=defaultdict(list)
++    for (model,length,mode,f,x,b),rs in by.items():
++        if len(rs)!=5 or len({r['seed'] for r in rs})!=5: continue
++        # B=1 with X>1 is an independently operated control, outside the tuned auto envelope.
++        if mode=='t4s' and b==1 and x!=1: continue
++        valid=[r for r in rs if r['stable'] and r['errors']==0]
++        if len(valid)<3: continue
++        # A point must be supported jointly in both latency and achieved throughput
++        # by at least 3 of the same 5 trials. The 3rd highest throughput is that bound.
++        for target in sorted({r['p99'] for r in valid}):
++            ok=sorted([r for r in valid if r['p99']<=target],key=lambda r:-r['achieved'])
++            if len(ok)<3: continue
++            cap=ok[2]['achieved']
++            points[(model,length,mode)].append(dict(stable_req_s=cap,offered_req_s=rs[0]['offered'],
++                max_inflight=x,batch_cap=b,passing_runs=len(ok),total_runs=5,joint_support=3,
++                median_p99_ms=median(r['p99'] for r in ok[:3]),
++                mean_batch=median(r['mean_batch'] for r in ok[:3]),
++                measured_requests=sum(r['n'] for r in rs),threshold=target))
++    return points
++
++def envelope(points):
++    changes=[]
++    for p in sorted(points,key=lambda p:(p['threshold'],-p['stable_req_s'])):
++        if not changes or p['stable_req_s']>changes[-1]['stable_req_s']:
++            changes.append(p)
++    return changes
++
++def write_csv(path,rows,cols=None):
++    rows=list(rows)
++    if not rows: return
++    keys=cols or list(dict.fromkeys(k for r in rows for k in r))
++    with path.open('w',newline='') as out:
++        w=csv.DictWriter(out,fieldnames=keys,extrasaction='ignore')
++        w.writeheader();w.writerows(rows)
++
++def summarize(data,out):
++    by=groups(data); points=frontiers(by); tables=[]; edges=[]; runs=[]
++    for k,rs in by.items():
++        m,l,mode,_,_,_=k
++        for r in rs:
++            runs.append(dict(model=m,tokens=l,mode=mode,**{key:r[key] for key in
++                ('phase','frac','offered','achieved','x','bmax','seed','stable','errors','p99','p99_first','p99_last',
++                 'p50','max_ms','n','sent','completed','peak_active','mean_batch','duration','warmup','drift_limit_ms')}))
++    for m in MODELS:
++        for l in LENGTHS:
++            for mode in ('t4s','fused'):
++                ps=points[m,l,mode]; curve=envelope(ps)
++                for p in curve: edges.append(dict(model=m,tokens=l,mode=mode,p99_target_ms=p['threshold'],**p))
++                measured=any(k[:3]==(m,l,mode) and len(rs)==5 for k,rs in by.items())
++                for t in TARGETS:
++                    qualified=[p for p in ps if p['threshold']<=t]
++                    best=max(qualified,key=lambda p:(p['stable_req_s'],p['threshold'])) if qualified else {}
++                    tables.append(dict(model=m,tokens=l,mode=mode,p99_target_ms=t,
++                              status='supported' if best else ('no qualifying measured rate' if measured else 'unmeasured'),**best))
++    out.mkdir(parents=True,exist_ok=True)
++    write_csv(out/'capacity_by_target.csv',tables,COLS)
++    write_csv(out/'capacity_breakpoints.csv',edges,COLS[:-1])
++    write_csv(out/'confirmation_runs.csv',runs)
++    return tables,edges,runs
++
++def plot(out,edges):
++    import matplotlib
++    matplotlib.use('Agg')
++    import matplotlib.pyplot as plt
++    from matplotlib.ticker import FuncFormatter
++    plt.rcParams.update({'font.size':10,'axes.spines.top':False,'axes.spines.right':False,
++                         'pdf.fonttype':42,'svg.fonttype':'none'})
++    colors=['#2671a5','#c67714','#208066','#ae4977','#64559c']
++    fig,axes=plt.subplots(1,3,figsize=(14,4.9),sharex=True,sharey=True)
++    for ax,m in zip(axes,MODELS):
++        for color,l in zip(colors,LENGTHS):
++            ps=[p for p in edges if p['model']==m and p['tokens']==l and p['mode']=='t4s' and p['p99_target_ms']<=2000]
++            if not ps: continue
++            xs=[p['p99_target_ms'] for p in ps];ys=[p['stable_req_s'] for p in ps]
++            ax.step(xs+[2000],ys+[ys[-1]],where='post',color=color,lw=1.7,label=f'{l//1024}k')
++            ax.scatter(xs[0],ys[0],s=27,color=color,zorder=3)
++        ax.set(xscale='log',yscale='log',title=f'Model {m}',xlabel='p99 latency target (ms)')
++        ax.set_xlim(.25,2000); ax.grid(True,which='major',alpha=.23)
++        ax.axvline(100,color='#888888',ls=':',lw=1)
++        ax.set_xticks([1,10,100,1000]);ax.xaxis.set_major_formatter(FuncFormatter(lambda x,pos:f'{x:g}'))
++    axes[0].set_ylabel('Largest supported throughput (requests/s)')
++    hs,ls=axes[0].get_legend_handles_labels()
++    fig.legend(hs,ls,title='History tokens (k = 1,024)',loc='lower center',ncol=5,frameon=False)
++    fig.suptitle('Remote KV fetch with per-tile CPU verbs and server-side auto-batching',fontweight='bold')
++    fig.tight_layout(rect=[0,.16,1,.94])
++    fig.savefig(out/'serving_capacity.png',dpi=200,bbox_inches='tight')
++    fig.savefig(out/'serving_capacity.pdf',bbox_inches='tight')
++    plt.close(fig)
++
++if __name__=='__main__':
++    ap=argparse.ArgumentParser()
++    ap.add_argument('data',type=Path);ap.add_argument('output',type=Path)
++    ap.add_argument('--plot',action='store_true')
++    a=ap.parse_args()
++    _,e,r=summarize(a.data,a.output)
++    if a.plot and e: plot(a.output,e)
++    print(f'{len(r)} confirmation runs, {len(e)} measured curve breakpoints')
+diff --git a/examples/hstu-poc/bench/report_serving.py b/examples/hstu-poc/bench/report_serving.py
+new file mode 100644
+--- /dev/null
++++ b/examples/hstu-poc/bench/report_serving.py
+@@ -0,0 +1,215 @@
++"""Render the serving report from completed two-node measurements."""
++import argparse
++import csv
++import json
++from pathlib import Path
++from statistics import median
++import tarfile
++
++from analyze_serving import LENGTHS, MODELS, write_csv
++
++
++def rate(x):
++    return f'{float(x):,.1f}' if x else '—'
++
++
++def report(data, out):
++    def read_csv(name):
++        with (out / name).open() as f:
++            return list(csv.DictReader(f))
++    rows = read_csv('capacity_by_target.csv')
++    points = read_csv('capacity_breakpoints.csv')
++    runs = read_csv('confirmation_runs.csv')
++    cells = [(m, l) for m in MODELS for l in LENGTHS]
++    for m, l in cells:
++        if not (data / f'{m}-{l}' / 'complete.json').exists():
++            raise RuntimeError(f'{m} {l} is incomplete')
++    targets = {(r['model'], int(r['tokens']), r['mode'], float(r['p99_target_ms'])): r for r in rows}
++    head = [r for r in runs if r['mode'] == 't4s']
++    fused = [r for r in runs if r['mode'] == 'fused']
++    def tr(m, l, mode, t):
++        return targets[m,l,mode,t]['stable_req_s']
++    def cell(m, l, mode):
++        return [r for r in points if (r['model'],int(r['tokens']),r['mode']) == (m,l,mode)]
++    parts = [
++        '# HSTU serving throughput with remote KV storage',
++        'Each arrival represents one user scoring 256 candidates. The inference GPU fetches '
++        'the user’s full cached history from remote host memory over InfiniBand. The curve gives '
++        'the highest measured completion rate that met each p99 latency budget in a majority of five runs '
++        'with zero observed request errors in every qualifying run.',
++        '![Stable requests per second versus p99 latency target for S, M and L](serving_capacity.png)',
++        'Dots mark the tightest measured p99 budget with a qualifying load. A blank entry means none of the '
++        'tested loads qualified. Each horizontal segment uses the same measured operating point until a faster '
++        'one qualifies. Rates are per inference GPU and its matched NIC.',
++        '## Measured capacity',
++        '| Model | History tokens | Tightest supported p99 (ms) | 10 ms (req/s) | 100 ms (req/s) | 1 s (req/s) | 2 s (req/s) |',
++        '|---|---:|---:|---:|---:|---:|---:|',
++    ]
++    for m,l in cells:
++        ps = cell(m,l,'t4s')
++        cutoff = min((float(p['p99_target_ms']) for p in ps),default=None)
++        cut = f'{cutoff:.3f}' if cutoff is not None else '—'
++        rates = ' | '.join(rate(tr(m,l,'t4s',t)) for t in (10,100,1000,2000))
++        parts.append(f'| {m} | {l:,} | {cut} | {rates} |')
++    def tally(rs):
++        return (sum(int(r['sent']) for r in rs),sum(int(r['completed']) for r in rs),
++                sum(int(r['errors'])>0 for r in rs),sum(r['stable']!='True' for r in rs))
++    parts.extend(['## What limited the curves',
++                  '| Serving path | Repeated runs | Requests sent / completed (including warm-up) | Runs with request errors | Runs outside stability bounds |',
++                  '|---|---:|---:|---:|---:|'])
++    for title,rs in [('Per-tile CPU verbs',head),('Whole-layer CPU verbs',fused)]:
++        sent,done,bad,unstable = tally(rs)
++        parts.append(f'| {title} | {len(rs):,} | {sent:,} / {done:,} | {bad:,} | {unstable:,} |')
++    if all(int(r['errors'])==0 for r in head):
++        parts.append('Every completed per-tile confirmation run recorded zero request errors. The lower ends of '
++                     'the curves therefore mark where the measured p99 or stability criterion ceased to qualify. '
++                     'The experiment did not observe a latency at which outputs started failing.')
++    refined = [r for r in head if r['phase']=='refine']
++    if refined:
++        parts.append(f'The load refinement added {len(refined):,} per-tile runs. For the 10, 100 and 1,000 ms budgets, '
++                     'each of two rounds tested the geometric midpoint between the highest qualifying offered rate and '
++                     'its next tested neighbor when their ratio exceeded 1.15. Each new load used five seeds per policy '
++                     'and a paired whole-layer control. These runs used a separate two-node allocation with the same '
++                     'GPU/NIC indices. The resulting rates retain the same majority rule.')
++    capped = sorted({(r['model'],int(r['tokens'])) for r in head if r['phase']=='cap'})
++    if capped:
++        labels = ', '.join(f'{m} at {l:,} tokens' for m,l in capped)
++        parts.append(f'For {labels}, at least 1% of batches reached the cap of eight in a majority of repeats '
++                     'at one or more high loads. Those loads also tested batch caps of four and sixteen at X=16, '
++                     'with five seeds and both fetch paths. These policies are included in the capacity curves.')
++    parts.extend(['## Per-tile and whole-layer waits at a 100 ms budget',
++                  'The per-tile path publishes progress for each request and layer through GDRCopy. '
++                  'The attention kernel waits directly on that progress before reading a tile. The control uses '
++                  'the same CPU verbs transport with a GPU relay and a whole-layer wait. The control uses the '
++                  'best screened per-tile policy at each load, so this compares a matched configuration with the '
++                  'tuned per-tile envelope. Model, candidate IDs, arrival seeds, absolute offered rates and GPU/NIC '
++                  'assignment are paired.',
++                  '| Model | History tokens | Per-tile req/s | Whole-layer req/s | Per-tile X / batch cap | Observed mean batch at selected point |',
++                  '|---|---:|---:|---:|---:|---:|'])
++    for m,l in cells:
++        best = targets[m,l,'t4s',100]
++        config = f'{best["max_inflight"]} / {best["batch_cap"]}' if best['stable_req_s'] else '—'
++        batch = f'{float(best["mean_batch"]):.2f}' if best['mean_batch'] else '—'
++        parts.append(f'| {m} | {l:,} | {rate(best["stable_req_s"])} | {rate(tr(m,l,"fused",100))} | {config} | {batch} |')
++    low_load = []
++    capacity_deltas = []
++    for m,l in cells:
++        policy = json.loads((data/f'{m}-{l}'/'t4s'/'policy-0.01000.json').read_text())
++        medians = []
++        for mode in ('t4s','fused'):
++            rs = [r for r in runs if r['model']==m and int(r['tokens'])==l and r['mode']==mode
++                  and float(r['frac'])==.01 and int(r['x'])==policy['x'] and int(r['bmax'])==policy['bmax']
++                  and r['stable']=='True' and int(r['errors'])==0]
++            if len(rs)>=3:
++                medians.append(median(float(r['p99']) for r in rs))
++        if len(medians)==2:
++            tile,whole = medians
++            low_load.append(dict(model=m,tokens=l,max_inflight=policy['x'],batch_cap=policy['bmax'],
++                per_tile_p99_ms=tile,whole_layer_p99_ms=whole,per_tile_p99_change_pct=100*(tile/whole-1)))
++        tile,whole = tr(m,l,'t4s',100),tr(m,l,'fused',100)
++        if tile and whole:
++            capacity_deltas.append(100*(float(tile)/float(whole)-1))
++    if low_load:
++        write_csv(out/'low_load_p99.csv',low_load)
++        ds = [r['per_tile_p99_change_pct'] for r in low_load]
++        parts.append(f'At 1% offered load, per-tile waiting gave a lower median run p99 in {sum(d<0 for d in ds)} '
++                     f'of {len(ds)} matched cases. The median relative change across cases was {median(ds):+.1f}%. '
++                     'Each pair used the same X, batch cap and arrival seeds. '
++                     '[Low-load p99 by case](low_load_p99.csv)')
++    if capacity_deltas:
++        parts.append(f'At 100 ms, the median change in supported throughput across {len(capacity_deltas)} cases '
++                     f'was {median(capacity_deltas):+.1f}% for per-tile relative to whole-layer waiting. The '
++                     f'case-level changes ranged from {min(capacity_deltas):+.1f}% to {max(capacity_deltas):+.1f}%. '
++                     'These are differences on the measured load grid.')
++    controls = []
++    for m,l in cells:
++        for frac in (.45,.90,.98):
++            policy = json.loads((data/f'{m}-{l}'/'t4s'/f'policy-{frac:.5f}.json').read_text())
++            x,b = policy['x'],policy['bmax']
++            for label,px,pb in [('X=1',1,1),('B=1',x,1),('Auto',x,b)]:
++                rs = [r for r in head if r['model']==m and int(r['tokens'])==l
++                      and float(r['frac'])==frac and int(r['x'])==px and int(r['bmax'])==pb]
++                if len(rs)!=5:
++                    raise RuntimeError(f'incomplete {label} control at {m} {l} {frac}')
++                controls.append(dict(model=m,tokens=l,offered_fraction=frac,offered_req_s=rs[0]['offered'],
++                    policy=label,max_inflight=px,batch_cap=pb,
++                    stable_error_free_runs=sum(r['stable']=='True' and int(r['errors'])==0 for r in rs),
++                    total_runs=5,median_achieved_req_s=median(float(r['achieved']) for r in rs),
++                    median_p99_ms=median(float(r['p99']) for r in rs),
++                    median_mean_batch=median(float(r['mean_batch']) for r in rs)))
++    write_csv(out/'concurrency_controls.csv',controls)
++    parts.extend(['## In-flight requests and auto-batching',
++        'At each matched load, X=1 admits one request through GPU completion. The B=1 control admits '
++        'the screened number of concurrent requests and runs one at a time on the GPU. Auto uses the same '
++        'X and enables server-side batching. The examples below use 90% of each cell’s calibrated ceiling. '
++        'Each p99 is the median of five run-level p99s, including overloaded runs. The last column gives '
++        'the number of stable, error-free runs for each policy in the same order.',
++        '| Case | Offered req/s | Auto X / batch cap | X=1 p99 (ms) | B=1 p99 (ms) | Auto p99 (ms) | Auto mean batch | Stable runs (of 5) |',
++        '|---|---:|---:|---:|---:|---:|---:|---|'])
++    for m,l in [('S',1024),('M',4096),('L',32768)]:
++        matched = [r for r in controls if r['model']==m and r['tokens']==l and r['offered_fraction']==.9]
++        auto = matched[-1]
++        lat = ' | '.join(f'{r["median_p99_ms"]:.2f}' for r in matched)
++        n = ' / '.join(str(r['stable_error_free_runs']) for r in matched)
++        parts.append(f'| {m}, {l:,} | {rate(auto["offered_req_s"])} | {auto["max_inflight"]} / {auto["batch_cap"]} | {lat} | {auto["median_mean_batch"]:.2f} | {n} |')
++    parts.append('The [matched controls](concurrency_controls.csv) cover all 15 cells at 45%, 90% and 98% load. '
++                 'When the screened policy selects X=1, the policies coincide.')
++    parts.extend(['## Measurement',
++        '- **Inputs.** Random-weight BF16 HSTU models S (3 layers, 512 hidden), M (8, 1,024) and L (8, 2,048). '
++        'The CPU load generator schedules one arrival at a time inside the serving process. It draws '
++        'Poisson arrival times conditional on a fixed request count in each window. The measured latency '
++        'runs from scheduled arrival through queueing, remote fetch and GPU forward to host observation of completion. '
++        'Each run includes the output check in the timed path. External RPC overhead is outside the timing.',
++        '- **Serving.** X bounds requests admitted to ring slots through GPU completion. Additional arrivals wait '
++        'in the FIFO and contribute to p99. When the GPU is idle it can start a single request immediately. It '
++        'can combine consecutive slots into power-of-two batches up to the selected cap. Two batches can be outstanding on '
++        'the GPU. Each case screens X ∈ {1, 2, 4, 8, 16}, subject to memory, with batching enabled or capped at one. '
++        'A separate arrival seed screens at 45%, 88% and 100% of the lower of the NIC and resident-compute ceilings.',
++        '- **Rates and repeats.** Twelve offered rates span 1%–103% of the estimated ceiling. Five arrival seeds '
++        'confirm the shortlisted policies, with additional X=1 and batch-cap=1 controls at three loads. '
++        'The throughput denominator includes the entire measured arrival window and time to drain its last completion. '
++        'A run must drain all arrivals, achieve ≥97% of its offered rate, and limit second-half p99 growth to '
++        'the larger of two nominal service intervals and 1% of the observation window. Windows run for at least '
++        '5 s and target 220 measured requests, or 120 at the lightest load. Reported capacities are bounds on this finite load and policy grid.',
++        '- **Acceptance.** At one load and policy, at least three of five runs must be stable, record zero errors '
++        'and meet the stated p99 target. The reported rate is the third-highest completion rate among these same runs. '
++        'A request may exceed the p99 budget and still return a correct output. Short sparse-load samples limit the precision of the tightest cutoffs.',
++        '- **Correctness.** Histories alternate on every ring revolution. Every request’s BF16 output is compared '
++        'with a precomputed forward using stock attention and a fully landed, byte-verified remote history. Each '
++        'slot’s two histories must yield distinguishable outputs. A delayed-producer check poisons the slots and '
++        'starts a consumer before posting any reads, including multi-user batches and slot reuse.',
++        '- **Placement.** Two Eos DGX H100 nodes serve as inference and remote host-memory storage. Each lane uses '
++        'one H100 and one paired NIC with four verbs queue pairs. Up to eight experiments run concurrently on separate '
++        'GPU/NIC pairs, sharing node memory bandwidth and fabric. The curves measure this placement.',
++        'The [full target table](capacity_by_target.csv), [exact step boundaries](capacity_breakpoints.csv) and '
++        '[individual runs](confirmation_runs.csv) retain the selected concurrency, batch cap and observed run counts.'])
++    # Preserve table rows and Markdown lists, separate normal paragraphs.
++    md = []
++    for p in parts:
++        if md and not (p.startswith('|') and md[-1].startswith('|') or p.startswith('- ') and md[-1].startswith('- ')):
++            md.append('')
++        md.append(p)
++    (out/'serving-study.md').write_text('\n'.join(md)+'\n')
++
++
++def archive(data, out):
++    # A single sequential copy can carry every seed, including failures, to a reader.
++    name = out/'serving_observations.tar.gz'
++    tmp = name.with_suffix('.tmp')
++    with tarfile.open(tmp, 'w:gz', compresslevel=1) as f:
++        for m in MODELS:
++            for l in LENGTHS:
++                case = f'{m}-{l}'
++                f.add(data/case, arcname=f'data/{case}')
++        for trace in sorted((data.parent/'logs').glob('*-gpu*-r0.log')):
++            f.add(trace, arcname=f'logs/{trace.name}')
++    tmp.replace(name)
++
++
++if __name__ == '__main__':
++    ap = argparse.ArgumentParser()
++    ap.add_argument('data', type=Path)
++    ap.add_argument('output', type=Path)
++    args = ap.parse_args()
++    report(args.data,args.output)
++    archive(args.data,args.output)
+diff --git a/examples/hstu-poc/bench/serving_refine.py b/examples/hstu-poc/bench/serving_refine.py
+new file mode 100644
+--- /dev/null
++++ b/examples/hstu-poc/bench/serving_refine.py
+@@ -0,0 +1,162 @@
++"""Bisect wide load intervals for selected p99 budgets using paired two-node trials."""
++import argparse
++import gc
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++from collections import defaultdict
++
++from serving_campaign import CELLS, DATA, LOGS, REPEATS, ROOT, SCREEN, atomic_json, check_delayed, connect, trial
++
++BUDGETS = (10, 100, 1000)
++ROUNDS = 2
++MAX_RATIO = 1.15
++
++
++def decide(folder):
++    runs = defaultdict(list)
++    for f in folder.glob('*-f*.json'):
++        r = json.loads(f.read_text())
++        if r['phase'] in ('confirm', 'refine') and (r['bmax'] > 1 or r['x'] == 1):
++            runs[r['frac'], r['x'], r['bmax']].append(r)
++    rates = sorted({f for (f,x,b),rs in runs.items() if len(rs) == REPEATS})
++    proposals = {}
++    for target in BUDGETS:
++        supported = []
++        for (f,x,b),rs in runs.items():
++            if len(rs) != REPEATS: continue
++            valid = [r['achieved'] for r in rs if r['stable'] and r['errors']==0 and r['p99']<=target]
++            if len(valid) >= 3:
++                supported.append((f,sorted(valid,reverse=True)[2],x,b))
++        if not supported: continue
++        lo,_,x,b = max(supported)
++        hi = next((f for f in rates if f>lo),None)
++        if hi is None or hi/lo <= MAX_RATIO: continue
++        mid = round((lo*hi)**.5,5)
++        candidate = proposals.setdefault(mid, dict(frac=mid,lo=lo,hi=hi,targets=[],incumbents=[]))
++        candidate['targets'].append(target)
++        if [x,b] not in candidate['incumbents']:
++            candidate['incumbents'].append([x,b])
++    return list(proposals.values())
++
++
++def policies(out, item, maxb):
++    region = min(SCREEN, key=lambda f:abs(f-item['frac']))
++    screen = [json.loads(p.read_text()) for p in out.glob(f'screen-f{region:.5f}-*.json')]
++    auto = [r for r in screen if not r['errors'] and r['bmax']==min(r['x'],maxb)]
++    ranking = sorted(auto, key=lambda r:(not r['stable'],max(0.,.97-r['achieved']/r['offered']),r['p99']))
++    best = (ranking[0]['x'],ranking[0]['bmax'])
++    # Preserve an already successful policy for the tighter bracket and the
++    # screened choice for this load. Test a second policy when they coincide.
++    candidates = [best,*(tuple(p) for p in item['incumbents']),*((r['x'],r['bmax']) for r in ranking)]
++    return best, list(dict.fromkeys(candidates))[:2]
++
++
++def cap_tests(out):
++    # Revisit the cap where the server actually filled batches of eight with
++    # sixteen available slots. Requiring this in three seeds avoids a single burst.
++    hits = defaultdict(list)
++    for f in out.glob('confirm-*-x16-b8-*.json'):
++        r = json.loads(f.read_text())
++        if r['frac']>=.8:
++            hits[r['frac']].append(r['errors']==0 and r['batch_hist'].get('8',0)>=.01*r['batches'])
++    return sorted(frac for frac,rs in hits.items() if len(rs)==REPEATS and sum(rs)>=3)
++
++
++def cell(cfgname, length, lane, E, tr, pool):
++    import torch
++    from hstu_poc.model import HSTU, CONFIGS
++    from hstu_poc.serving2 import FetchServer
++
++    folder = DATA/f'{cfgname}-{length}'
++    marker = folder/'refinement-complete.json'
++    if marker.exists(): return
++    if not (folder/'complete.json').exists():
++        raise RuntimeError(f'primary campaign is incomplete: {folder.name}')
++    base_info = json.loads((folder/'base.json').read_text())
++    if base_info['gpu'] != lane:
++        raise RuntimeError('refinement must use the same GPU/NIC index as the original run')
++    base, nslots = base_info['base'], base_info['slots']
++    maxb = min(8,nslots)
++    out = folder/'t4s'
++    first = folder/'refinement-round0.json'
++    if not first.exists(): atomic_json(first,decide(out))
++    extra_caps = cap_tests(out)
++    if not json.loads(first.read_text()) and not extra_caps:
++        atomic_json(marker,dict(rates=[],cap_test_rates=[],budgets=BUDGETS))
++        return
++
++    cfg = CONFIGS[cfgname]
++    model = HSTU(cfg)
++    chosen = {}
++    for mode in ('t4s','fused'):
++        srv = FetchServer(model,cfg,length,256,'verbs',tr,E,tr.local(),pool,n_slots=nslots,
++                          max_batch=16 if extra_caps else maxb,check_every=0,verify_outputs=True,p4=mode)
++        srv.build_references()
++        check_delayed(srv)
++        print('reference and delayed producer PASS',cfgname,length,mode,flush=True)
++        if mode=='t4s':
++            for iteration in range(ROUNDS):
++                path = folder/f'refinement-round{iteration}.json'
++                if not path.exists(): atomic_json(path,decide(out))
++                for item in json.loads(path.read_text()):
++                    f = item['frac']
++                    best, finalists = policies(out,item,maxb)
++                    chosen[f] = best
++                    for x,b in finalists:
++                        for i in range(REPEATS):
++                            trial(srv,out,'refine',f,x,b,9001+127*i,base)
++                    print('refined',folder.name,'target ms',item['targets'],'load fraction',f,flush=True)
++        else:
++            for f,(x,b) in chosen.items():
++                for i in range(REPEATS):
++                    trial(srv,folder/'fused','refctrl',f,x,b,9001+127*i,base)
++        for f in extra_caps:
++            for batch_cap in (4,16):
++                phase = 'cap' if mode=='t4s' else 'capctrl'
++                for i in range(REPEATS):
++                    trial(srv,folder/mode,phase,f,16,batch_cap,9001+127*i,base)
++        srv.close()
++        del srv
++        gc.collect()
++        torch.cuda.empty_cache()
++    atomic_json(marker,dict(rates=sorted(chosen),cap_test_rates=extra_caps,budgets=BUDGETS,job=os.environ['SLURM_JOB_ID']))
++
++
++def worker(lane):
++    import torch
++    import torch.distributed as dist
++    rank,E,tr,pool = connect(lane)
++    if rank==0:
++        with torch.inference_mode():
++            torch.manual_seed(1234)
++            for cfg,length in CELLS[lane]:
++                cell(cfg,length,lane,E,tr,pool)
++    dist.barrier()
++    tr.destroy()
++    dist.destroy_process_group()
++
++
++if __name__=='__main__':
++    ap=argparse.ArgumentParser()
++    ap.add_argument('--lane',type=int)
++    args=ap.parse_args()
++    if args.lane is not None:
++        worker(args.lane)
++    else:
++        ps=[]
++        rank=os.environ['SLURM_PROCID']
++        for lane in range(len(CELLS)):
++            log=LOGS/f'{os.environ["SLURM_JOB_ID"]}-refine-gpu{lane}-r{rank}.log'
++            with log.open('a',buffering=1) as f:
++                ps.append(subprocess.Popen([sys.executable,'-u',__file__,'--lane',str(lane)],
++                                           stdout=f,stderr=subprocess.STDOUT))
++        failed=[lane for lane,p in enumerate(ps) if p.wait()]
++        if failed: raise SystemExit(f'failed refinement lanes {failed}')
++        if rank=='0':
++            os.environ.setdefault('MPLCONFIGDIR',str(ROOT/'build'/'mpl'))
++            for name,extra in [('analyze_serving.py',['--plot']),('report_serving.py',[])]:
++                subprocess.run([sys.executable,str(ROOT/'bench'/name),str(DATA),str(ROOT/'report'),*extra],check=True)
++        print('REFINEMENT COMPLETE',flush=True)
+diff --git a/examples/hstu-poc/scripts/serving_study.sbatch b/examples/hstu-poc/scripts/serving_study.sbatch
+new file mode 100644
+--- /dev/null
++++ b/examples/hstu-poc/scripts/serving_study.sbatch
+@@ -0,0 +1,33 @@
++#!/bin/bash
++#SBATCH --account=coreai_devtech_all
++#SBATCH --partition=backfill,batch
++#SBATCH --nodes=2
++#SBATCH --exclusive
++#SBATCH --time=04:00:00
++#SBATCH --job-name=coreai_devtech_all-hstu.serving
++set -euo pipefail
++D=/lustre/fsw/coreai_devtech_all/junyiq
++P=${HPOC_STUDY_ROOT:-"${SLURM_SUBMIT_DIR:?Submit from the HSTU POC directory}"}
++cd "$P"
++mkdir -p logs data build
++export HPOC_BUILD_DIR="$P/build/transport"
++export HPOC_ATTN_BUILD_DIR="$P/build/attention"
++export HPOC_DOCA_LIB="$D/hstu-kv-rdma/repos/recsys-examples/examples/hstu-poc/build/doca"
++export MAX_JOBS=8 OMP_NUM_THREADS=1 PYTHONUNBUFFERED=1
++mapfile -t nodes < <(scontrol show hostnames "$SLURM_JOB_NODELIST")
++export MASTER_ADDR="${nodes[0]}"
++run_step() {
++    local count=$1
++    shift
++    srun --overlap --nodes="$count" --ntasks="$count" --ntasks-per-node=1 \
++        --kill-on-bad-exit=1 --container-image="$D/images/pytorch-26.07.sqsh" --container-mounts="$D:$D" \
++        --container-workdir="$P" "$D/run.sh" env "PYTHONPATH=$P:$D/hstu-kv-rdma/repos/FBGEMM/fbgemm_gpu/experimental/hstu" "$@"
++}
++echo "job=$SLURM_JOB_ID nodes=$SLURM_JOB_NODELIST UTC=$(date -u --iso-8601=seconds)"
++run_step 1 python -c 'from hstu_poc.ext import ext; from hstu_poc.attn_ext import attn_ext; ext(True); attn_ext(True)'
++echo 'BUILD PASSED'
++if [[ ${1:-} == --refine ]]; then
++    run_step 2 python -u bench/serving_refine.py
++else
++    run_step 2 python -u bench/serving_campaign.py
++fi
+diff --git a/examples/hstu-poc/scripts/serving_preflight.sbatch b/examples/hstu-poc/scripts/serving_preflight.sbatch
+new file mode 100644
+--- /dev/null
++++ b/examples/hstu-poc/scripts/serving_preflight.sbatch
+@@ -0,0 +1,20 @@
++#!/bin/bash
++#SBATCH --account=coreai_devtech_all
++#SBATCH --partition=backfill,batch
++#SBATCH --nodes=1
++#SBATCH --exclusive
++#SBATCH --time=00:20:00
++#SBATCH --job-name=coreai_devtech_all-hstu.srv-check
++set -euo pipefail
++D=/lustre/fsw/coreai_devtech_all/junyiq
++P=${HPOC_STUDY_ROOT:-"${SLURM_SUBMIT_DIR:?Submit from the HSTU POC directory}"}
++cd "$P"
++mkdir -p build logs data
++export MASTER_ADDR=$(hostname -s)
++export HPOC_BUILD_DIR="$P/build/transport" HPOC_ATTN_BUILD_DIR="$P/build/attention"
++export HPOC_DOCA_LIB="$D/hstu-kv-rdma/repos/recsys-examples/examples/hstu-poc/build/doca"
++export MAX_JOBS=8 OMP_NUM_THREADS=1 HPOC_SMOKE_NAME=single_node_preflight_$SLURM_JOB_ID PYTHONUNBUFFERED=1
++args=(--overlap -N1 --kill-on-bad-exit=1 --container-image="$D/images/pytorch-26.07.sqsh" --container-mounts="$D:$D" --container-workdir="$P")
++py=("$D/run.sh" env "PYTHONPATH=$P:$D/hstu-kv-rdma/repos/FBGEMM/fbgemm_gpu/experimental/hstu")
++srun "${args[@]}" -n1 "${py[@]}" python -c 'from hstu_poc.ext import ext; from hstu_poc.attn_ext import attn_ext; ext(True); attn_ext(True)'
++srun "${args[@]}" -n2 "${py[@]}" python -u bench/serving_campaign.py --lane 0 --smoke

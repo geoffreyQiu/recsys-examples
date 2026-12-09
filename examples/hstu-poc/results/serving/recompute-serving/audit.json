@@ -1,0 +1,28 @@
+{
+  "cases": 18,
+  "targets": 87,
+  "supported": 1110,
+  "confirmed_runs": 3600,
+  "load_policy_groups": 684,
+  "unique_case_loads": 558,
+  "measured_requests": 28032740,
+  "request_errors": 0,
+  "unstable_runs": 757,
+  "screen_runs": 630,
+  "screen_errors": 0,
+  "jobs": [
+    "6764896"
+  ],
+  "nodes": [
+    "eos0057",
+    "eos0060"
+  ],
+  "gpu_count": 16,
+  "sample_methods": {
+    "native": 3600
+  },
+  "max_sample_interval_ms": 211.392,
+  "max_clock_change_us": 2,
+  "min_observed_window": 8.0,
+  "min_measured_n": 120
+}

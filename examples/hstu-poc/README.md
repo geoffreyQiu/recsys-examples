@@ -1,15 +1,21 @@
-# hstu-poc: HSTU inference with remote KV over RDMA (POC)
+# HSTU inference with remote KV over RDMA
 
-**Status (2026-11-25):** P0–P6 built and measured on Eos; final report in `docs/results.md` (copy of `/lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/docs/results.md`), speed-of-light analysis and request timelines in `docs/sol.md`, code walkthrough of the per-tile waits in `docs/per-tile-walkthrough.md`; raw GDAKI per-tile on a single stream (its own campaign) in `docs/raw-single-stream.md`; plan in the study doc §10. P7 (hybrid fetch + recompute) not started.
-**Design and rationale:** `/lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/docs/hstu-kv-rdma-study.md`
+The POC measures isolated request latency and serving capacity when the history K/V cache lives in remote host memory. Measurements use H100 inference GPUs and ConnectX-7 over InfiniBand on Eos.
+
+| Engineering question | Results and evidence |
+|---|---|
+| How does attention consume history as it arrives? | [Two-layer RDMA timeline](docs/rdma-per-tile-overlap.md) · [Per-tile code walkthrough](docs/per-tile-walkthrough.md) · [Single-stream raw GDAKI](docs/raw-single-stream.md) |
+| Which transport is fastest for each shape? | [Measurement report, §§4.1–4.2](docs/results.md) · [Report PDF](docs/results.pdf) · [Fastest implementation matrix](docs/figs/best-impl.pdf) · [Latency and winner per cell](results/p2final/transport-comparison.csv) |
+| Why does fetch lose to recompute? | [Paired latency and critical-path analysis](results/plain_sol_20261207/study.md) · [Per-shape casebook](results/plain_sol_20261207/casebook.html) · [Transport timing model](docs/sol.md) |
+| How do batch size and history change the roofline? | [S/M/L roofline figures, models and data](docs/roofline/README.md) |
+| What throughput meets each p99 target? | [Serving results, measurement contract and open questions](docs/serving/README.md) |
+| How can I reproduce or audit a result? | [Plain-run campaigns and figure regeneration](docs/plain-run-evidence.md) · [Eos raw-capture index](results/eos-captures.md) · [Original study design](docs/hstu-kv-rdma-study.md) |
 
 **Goal:** the fastest achievable HSTU inference when user-history KV lives in remote memory, using plain kernels and calls with no KV-manager layer.
 
 **What it compares:**
 - four transports: **CPU verbs**, **GIN-Proxy**, **GIN-GDAKI**, **raw GDAKI** (DOCA GPUNetIO without NCCL)
 - against **recompute**, a **local GPU-memory hit** and **local host H2D**
-
-The [request roofline study](docs/roofline/README.md) compares remote KV fetch and full recompute across models S, M and L, with measured latency, bandwidth projections and reproducible figures.
 
 ## Scope
 - **Workloads:**

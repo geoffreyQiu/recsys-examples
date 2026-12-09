@@ -1,0 +1,18 @@
+{
+  "runs": 3345,
+  "all_requests": 28725026,
+  "errors": 0,
+  "jobs": [
+    "6770285",
+    "6770369",
+    "6770392",
+    "6770931"
+  ],
+  "gpus": 40,
+  "previous_below95": 511,
+  "supported": 511,
+  "repeat_99": 504,
+  "repeat_100": 0,
+  "best_rate_99": 338,
+  "best_rate_100": 0
+}

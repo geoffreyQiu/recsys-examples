@@ -1,0 +1,25 @@
+{
+  "runs": 4130,
+  "confirmed_requests": 30342405,
+  "all_requests": 32569265,
+  "errors": 0,
+  "jobs": [
+    "6766497",
+    "6767911",
+    "6767912",
+    "6767913",
+    "6769135",
+    "6769502",
+    "6769681",
+    "6769728",
+    "6769784"
+  ],
+  "gpus": 104,
+  "opt_runs": 3140,
+  "control_runs": 990,
+  "opt_points": 1098,
+  "burst_runs": 2100,
+  "burst_guard_fallback_runs": 0,
+  "opt_100": 0,
+  "max_sample_interval_ms": 211.43
+}
