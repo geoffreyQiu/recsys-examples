@@ -230,6 +230,7 @@ def get_inference_hstu_model(
         model.half()
     model.load_checkpoint(checkpoint_dir)
     model.eval()
+    model.prepare_inference_weights()
 
     return model
 

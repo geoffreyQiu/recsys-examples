@@ -32,6 +32,7 @@ def rowwise_fp8_projection(
     y: torch.Tensor | None,
     *,
     quantized_input: tuple[torch.Tensor, torch.Tensor] | None = None,
+    quantized_weight: tuple[torch.Tensor, torch.Tensor] | None = None,
 ) -> torch.Tensor:
     """Apply an FP8 projection to packed rows with an optional bias or residual."""
     k, n = w.shape
@@ -46,7 +47,9 @@ def rowwise_fp8_projection(
     if quantized_input is None:
         quantized_input = _quantize_fp8_per_row(x)
     x_fp8, x_scale = quantized_input
-    w_fp8, w_scale = triton_quantize_fp8_weight(w)
+    if quantized_weight is None:
+        quantized_weight = triton_quantize_fp8_weight(w)
+    w_fp8, w_scale = quantized_weight
     bias = y.contiguous() if y is not None and y.ndim == 1 else None
     residual = y if y is not None and y.ndim == 2 else None
     # [M, K] @ [K, N] -> [M, N], with M packed tokens, K input features,

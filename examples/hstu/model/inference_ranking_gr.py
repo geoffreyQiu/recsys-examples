@@ -96,6 +96,10 @@ class InferenceRankingGR(torch.nn.Module):
     def get_metric_types(self):
         return self.dense_module.get_metric_types()
 
+    def prepare_inference_weights(self):
+        """Pack FP8 projections after loading weights and selecting the inference dtype."""
+        self.dense_module.prepare_inference_weights()
+
     def load_checkpoint(self, checkpoint_dir):
         if checkpoint_dir is None:
             return

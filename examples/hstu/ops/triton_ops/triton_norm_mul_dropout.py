@@ -61,15 +61,19 @@ def _ln_mul_dropout_fwd(
     FP8_SCALE=None,
     WRITE_FP8: tl.constexpr = False,
     FP8_MAX: tl.constexpr = None,
+    VALID_ROWS=None,
 ):
     row = tl.program_id(0)
+    valid_row = True
+    if VALID_ROWS is not None:
+        valid_row = row < tl.load(VALID_ROWS)
     X += row.to(tl.int64) * stride_x
     U += row.to(tl.int64) * stride_u0  # next rows
     Y += row.to(tl.int64) * stride_y
     cols = tl.arange(0, BLOCK_D)
     # Compute mean
     mean = 0.0
-    x = tl.load(X + cols, mask=cols < D, other=0.0).to(tl.float32)
+    x = tl.load(X + cols, mask=(cols < D) & valid_row, other=0.0).to(tl.float32)
     mean = tl.sum(x, axis=0) / D
 
     # Compute variance
@@ -95,10 +99,10 @@ def _ln_mul_dropout_fwd(
         u_mask = (u_tile_offsets[:, None] < NUM_U_SLICES) & (
             u_inner_offsets[None, :] < UD
         )
-        u = tl.load(U + offsets_2d, mask=u_mask, other=0.0).to(tl.float32)
+        u = tl.load(U + offsets_2d, mask=u_mask & valid_row, other=0.0).to(tl.float32)
         u = u.reshape(NUM_U_SLICES * UD)
     else:
-        u = tl.load(U + cols, mask=cols < D, other=0.0).to(tl.float32)
+        u = tl.load(U + cols, mask=(cols < D) & valid_row, other=0.0).to(tl.float32)
 
     # u = tl.load(U + cols, mask=cols < D, other=0.0).to(tl.float32)
     y = y * u
@@ -387,12 +391,14 @@ def triton_layer_norm_mul_dropout_fwd(
     *,
     fp8_output: Optional[torch.Tensor] = None,
     fp8_scale: Optional[torch.Tensor] = None,
+    valid_rows: Optional[torch.Tensor] = None,
 ) -> tuple[
     torch.Tensor, torch.Tensor, torch.Tensor, int, int, int
 ]:  # y, mean, rstd, BLOCK_D, num_warps, seed
     """Normalize, gate and drop out rows, optionally writing row-wise FP8.
 
     Pass both buffers from `allocate_fp8_activation(x)` to enable FP8 output.
+    For CUDA graph buckets, `valid_rows` is the device scalar counting real tokens.
     """
     assert x.dim() == 2
     x = switch_to_contiguous_if_needed(x)
@@ -450,6 +456,7 @@ def triton_layer_norm_mul_dropout_fwd(
         FP8_SCALE=fp8_scale,
         WRITE_FP8=fp8_output is not None,
         FP8_MAX=_FP8_MAX,
+        VALID_ROWS=valid_rows,
         num_warps=num_warps,
     )
     return y, mean, rstd, BLOCK_D, num_warps, seed  # pyre-ignore [7]

@@ -28,6 +28,7 @@ from modules.jagged_data import JaggedData
 from ops.pt_ops.fp8_projection import rowwise_fp8_projection
 from ops.pt_ops.torch_addmm import torch_addmm_silu_fwd
 from ops.triton_ops.triton_addmm import triton_addmm_silu_fwd
+from ops.triton_ops.triton_fp8_weight import triton_quantize_fp8_weight
 from ops.triton_ops.triton_layer_norm import triton_weighted_layer_norm_fwd
 from ops.triton_ops.triton_norm_mul_dropout import triton_layer_norm_mul_dropout_fwd
 from recsys_kvcache_manager.host_kvstorage_manager import HostKVBackend
@@ -161,6 +162,10 @@ class PagedHSTUInferLayer(torch.nn.Module):
             param.copy_(torch.randn_like(param))
         self._linear_proj_weight = self._linear_proj.weight.T.contiguous()
 
+        # Derived device tensors stay out of checkpoints and Module.bfloat16().
+        self._packed_uvqk: tuple[torch.Tensor, torch.Tensor] | None = None
+        self._packed_proj: tuple[torch.Tensor, torch.Tensor] | None = None
+
         # output buffer
         max_num_tokens = config.max_batch_size * config.max_seq_len
         self.output_buffer_ = torch.empty(
@@ -191,12 +196,34 @@ class PagedHSTUInferLayer(torch.nn.Module):
             return tensor
         return tensor[: batch_size + 1] if is_offsets else tensor[:batch_size]
 
+    @torch.inference_mode()
+    def prepare_fp8_weights(self):
+        """Pack frozen projection weights and keep their addresses stable on reload."""
+
+        def pack(weight, previous):
+            values, scales = triton_quantize_fp8_weight(weight.T)
+            if previous is None or previous[0].device != weight.device:
+                return values, scales
+            previous[0].copy_(values)
+            previous[1].copy_(scales)
+            return previous
+
+        if self._up_projection_fp8:
+            self._packed_uvqk = pack(self._linear_uvqk.weight, self._packed_uvqk)
+        if self._down_projection_fp8:
+            self._packed_proj = pack(self._linear_proj.weight, self._packed_proj)
+
     def uvqk_addmm_impl(self, input_data, num_tokens):
         if self._up_projection_fp8:
+            if self._packed_uvqk is None:
+                raise RuntimeError(
+                    "Call prepare_inference_weights() before FP8 inference"
+                )
             output_data = rowwise_fp8_projection(
                 input_data,
                 self._linear_uvqk.weight.T,
                 self._linear_uvqk.bias,
+                quantized_weight=self._packed_uvqk,
             )
             silu_output_data = F.silu(output_data)
         elif not self._export_mode and num_tokens >= 2048:  # fusion impl
@@ -235,10 +262,15 @@ class PagedHSTUInferLayer(torch.nn.Module):
 
     def proj_addmm_impl(self, input_data, residual, num_tokens):
         if self._down_projection_fp8:
+            if self._packed_proj is None:
+                raise RuntimeError(
+                    "Call prepare_inference_weights() before FP8 inference"
+                )
             output_data = rowwise_fp8_projection(
                 input_data,
                 self._linear_proj.weight.T,
                 residual,
+                quantized_weight=self._packed_proj,
             )
         elif residual is not None and not self._export_mode and num_tokens >= 2048:
             output_data, _ = self.addmm_silu_impl(
@@ -284,7 +316,7 @@ class PagedHSTUInferLayer(torch.nn.Module):
 
         return output_data
 
-    def norm_mul_impl(self, jagged_attn_output, user, enable_fusion):
+    def norm_mul_impl(self, jagged_attn_output, user, enable_fusion, valid_rows=None):
         if not self._export_mode and enable_fusion:  # fusion impl
             parallel_input, _, _, _, _, _ = triton_layer_norm_mul_dropout_fwd(
                 x=jagged_attn_output,
@@ -294,6 +326,7 @@ class PagedHSTUInferLayer(torch.nn.Module):
                 eps=self._eps,
                 dropout_ratio=0.0,
                 training=False,
+                valid_rows=valid_rows,
             )
         else:  # non fusion impl
             parallel_input = user * F.layer_norm(
@@ -625,7 +658,11 @@ class PagedHSTUInferLayer(torch.nn.Module):
         jagged_attn_output = jagged_attn_output.view(
             -1, self._num_heads * self._linear_dim_per_head
         )
-        parallel_input = self.norm_mul_impl(jagged_attn_output, user, True)
+        # Attention writes only real tokens. Ignore unwritten graph padding before
+        # the next layer can read it as part of a partially filled K/V tile.
+        parallel_input = self.norm_mul_impl(
+            jagged_attn_output, user, True, valid_rows=jd.seqlen_offsets[batch_size]
+        )
 
         self.proj_addmm_inplace_impl(
             parallel_input,

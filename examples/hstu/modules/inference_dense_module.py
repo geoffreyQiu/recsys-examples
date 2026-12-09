@@ -200,12 +200,40 @@ class InferenceDenseModule(torch.nn.Module):
         set_use_runtime_max_seq_len(False)
         set_static_max_seq_lens(max_seq_len, max_seq_len)
 
+        self._has_fp8_projections = not use_exportable and "fp8" in (
+            hstu_config.up_projection_precision,
+            hstu_config.down_projection_precision,
+        )
+        self._pending_cudagraph = None
         if not self._use_exportable:
             self._scaling_seqlen = hstu_config.scaling_seqlen
             self.setup_for_kvcache(hstu_config, kvcache_config)
+            if (
+                use_cudagraph
+                and self._has_fp8_projections
+                and hstu_config.attention_quant_mode == -1
+            ):
+                # Graph warmup needs the final, packed checkpoint weights.
+                self.use_cudagraph = False
+                self._pending_cudagraph = (kvcache_config, cudagraph_configs)
+            else:
+                self.setup_for_cudagraph(
+                    hstu_config, kvcache_config, use_cudagraph, cudagraph_configs
+                )
+
+    def prepare_inference_weights(self):
+        """Pack the current weights, then capture any requested FP8 projection graphs."""
+        if not self._has_fp8_projections:
+            return
+        for layer in self._hstu_block._attention_layers:
+            layer.prepare_fp8_weights()
+
+        if self._pending_cudagraph is not None:
+            kvcache_config, cudagraph_configs = self._pending_cudagraph
             self.setup_for_cudagraph(
-                hstu_config, kvcache_config, use_cudagraph, cudagraph_configs
+                self._hstu_config, kvcache_config, True, cudagraph_configs
             )
+            self._pending_cudagraph = None
 
     def setup_for_kvcache(self, hstu_config, kvcache_config):
         max_batch_size = hstu_config.max_batch_size
