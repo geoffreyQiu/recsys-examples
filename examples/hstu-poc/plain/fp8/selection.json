@@ -1,0 +1,931 @@
+{
+  "candidates": 1024,
+  "group": 1,
+  "transport": "verbs.t4s.tile",
+  "groups": [
+    {
+      "model": "S",
+      "B": 1,
+      "intervals": [
+        {
+          "through": 512,
+          "route": "previous"
+        },
+        {
+          "through": 640,
+          "route": "r64-c8-s8-ppushqfit"
+        },
+        {
+          "through": 768,
+          "route": "c8-s8-ppushqfit"
+        },
+        {
+          "through": 1024,
+          "route": "r80-c8-s8-ppushqfit"
+        },
+        {
+          "through": 1152,
+          "route": "bd-fit-1024-all"
+        },
+        {
+          "through": 1920,
+          "route": "r64-c8-s8-ppushqfit"
+        },
+        {
+          "through": 2048,
+          "route": "previous"
+        },
+        {
+          "through": 2176,
+          "route": "r64-bd-fitm-1024-prefix"
+        },
+        {
+          "through": 3072,
+          "route": "r64-bd-fitm-128-tailkeep"
+        },
+        {
+          "through": 3456,
+          "route": "previous"
+        },
+        {
+          "through": 4096,
+          "route": "r64-bd-fitm-256-tailkeep"
+        },
+        {
+          "through": 8192,
+          "route": "bd-fit-128-tailkeep"
+        },
+        {
+          "through": 12160,
+          "route": "previous"
+        },
+        {
+          "through": 12288,
+          "route": "bd-fitm-128-tailkeep"
+        },
+        {
+          "through": 16256,
+          "route": "previous"
+        },
+        {
+          "through": 32768,
+          "route": "bd-fit-128-tailkeep"
+        }
+      ]
+    },
+    {
+      "model": "S",
+      "B": 2,
+      "intervals": [
+        {
+          "through": 4224,
+          "route": "r96-local-w4"
+        },
+        {
+          "through": 6016,
+          "route": "previous"
+        },
+        {
+          "through": 16384,
+          "route": "local-w4"
+        },
+        {
+          "through": 32768,
+          "route": "previous"
+        }
+      ]
+    },
+    {
+      "model": "S",
+      "B": 4,
+      "intervals": [
+        {
+          "through": 768,
+          "route": "r96-local-w4"
+        },
+        {
+          "through": 896,
+          "route": "r88-local-w4"
+        },
+        {
+          "through": 1920,
+          "route": "r96-local-w4"
+        },
+        {
+          "through": 2048,
+          "route": "previous"
+        },
+        {
+          "through": 2304,
+          "route": "local-w4"
+        },
+        {
+          "through": 2432,
+          "route": "previous"
+        },
+        {
+          "through": 2560,
+          "route": "direct"
+        },
+        {
+          "through": 32768,
+          "route": "previous"
+        }
+      ]
+    },
+    {
+      "model": "S",
+      "B": 8,
+      "intervals": [
+        {
+          "through": 1920,
+          "route": "r96-local-w4"
+        },
+        {
+          "through": 2048,
+          "route": "local-w4"
+        },
+        {
+          "through": 2176,
+          "route": "r96-local-w4"
+        },
+        {
+          "through": 4224,
+          "route": "local-w4"
+        },
+        {
+          "through": 6016,
+          "route": "previous"
+        },
+        {
+          "through": 6144,
+          "route": "r96-local-w4"
+        },
+        {
+          "through": 8064,
+          "route": "previous"
+        },
+        {
+          "through": 8192,
+          "route": "local-w4"
+        },
+        {
+          "through": 12160,
+          "route": "previous"
+        },
+        {
+          "through": 16384,
+          "route": "r96-local-w4"
+        },
+        {
+          "through": 24448,
+          "route": "previous"
+        },
+        {
+          "through": 24576,
+          "route": "local-w4"
+        },
+        {
+          "through": 32640,
+          "route": "previous"
+        },
+        {
+          "through": 32768,
+          "route": "r96-local-w4"
+        }
+      ]
+    },
+    {
+      "model": "S",
+      "B": 16,
+      "intervals": [
+        {
+          "through": 1920,
+          "route": "r96-local-w4"
+        },
+        {
+          "through": 2048,
+          "route": "r80-local-w4"
+        },
+        {
+          "through": 32768,
+          "route": "r96-local-w4"
+        }
+      ]
+    },
+    {
+      "model": "S",
+      "B": 32,
+      "intervals": [
+        {
+          "through": 4224,
+          "route": "r96-local-w4"
+        },
+        {
+          "through": 6016,
+          "route": "previous"
+        },
+        {
+          "through": 6144,
+          "route": "local-w4"
+        },
+        {
+          "through": 8064,
+          "route": "previous"
+        },
+        {
+          "through": 8192,
+          "route": "r80-local-w4"
+        },
+        {
+          "through": 12160,
+          "route": "previous"
+        },
+        {
+          "through": 12288,
+          "route": "local-w4"
+        },
+        {
+          "through": 16256,
+          "route": "previous"
+        },
+        {
+          "through": 16384,
+          "route": "r80-local-w4"
+        },
+        {
+          "through": 24448,
+          "route": "previous"
+        },
+        {
+          "through": 24576,
+          "route": "local-w4"
+        },
+        {
+          "through": 32640,
+          "route": "previous"
+        },
+        {
+          "through": 32768,
+          "route": "r80-local-w4"
+        }
+      ]
+    },
+    {
+      "model": "M",
+      "B": 1,
+      "intervals": [
+        {
+          "through": 512,
+          "route": "r80-c8-s8-ppushqfit"
+        },
+        {
+          "through": 896,
+          "route": "r64-c8-s8-ppushqfit"
+        },
+        {
+          "through": 1024,
+          "route": "r80-c8-s8-ppushqfit"
+        },
+        {
+          "through": 1920,
+          "route": "r64-c8-s8-ppushqfit"
+        },
+        {
+          "through": 2048,
+          "route": "r64-bd-fitm-64-tailkeep"
+        },
+        {
+          "through": 2176,
+          "route": "r64-bd-fitm-1024-prefix"
+        },
+        {
+          "through": 2304,
+          "route": "r80-bd-fit-64-headkeep"
+        },
+        {
+          "through": 2432,
+          "route": "previous"
+        },
+        {
+          "through": 2560,
+          "route": "r64-bd-fitm-128-tailkeep"
+        },
+        {
+          "through": 2688,
+          "route": "previous"
+        },
+        {
+          "through": 3072,
+          "route": "r64-bd-fitm-64-tailkeep"
+        },
+        {
+          "through": 3456,
+          "route": "previous"
+        },
+        {
+          "through": 4224,
+          "route": "r80-bd-fit-64-headkeep"
+        },
+        {
+          "through": 6016,
+          "route": "previous"
+        },
+        {
+          "through": 6144,
+          "route": "r64-bd-fitm-64-tailkeep"
+        },
+        {
+          "through": 8064,
+          "route": "previous"
+        },
+        {
+          "through": 8192,
+          "route": "c8-s7-ppushqfit"
+        },
+        {
+          "through": 12160,
+          "route": "previous"
+        },
+        {
+          "through": 12288,
+          "route": "bd-fit-512-prefix"
+        },
+        {
+          "through": 16256,
+          "route": "previous"
+        },
+        {
+          "through": 16384,
+          "route": "bd-fitm-64-tailkeep"
+        },
+        {
+          "through": 24448,
+          "route": "previous"
+        },
+        {
+          "through": 32768,
+          "route": "bd-fit-512-prefix"
+        }
+      ]
+    },
+    {
+      "model": "M",
+      "B": 2,
+      "intervals": [
+        {
+          "through": 512,
+          "route": "r96-mathkv"
+        },
+        {
+          "through": 768,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 1024,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 1152,
+          "route": "r96-mathkv"
+        },
+        {
+          "through": 1280,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 1408,
+          "route": "previous"
+        },
+        {
+          "through": 1536,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 1664,
+          "route": "previous"
+        },
+        {
+          "through": 1920,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 2048,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 2304,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 2432,
+          "route": "previous"
+        },
+        {
+          "through": 2560,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 2688,
+          "route": "previous"
+        },
+        {
+          "through": 3584,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 3968,
+          "route": "previous"
+        },
+        {
+          "through": 4096,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 4224,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 6016,
+          "route": "previous"
+        },
+        {
+          "through": 6144,
+          "route": "mathkv"
+        },
+        {
+          "through": 32768,
+          "route": "previous"
+        }
+      ]
+    },
+    {
+      "model": "M",
+      "B": 4,
+      "intervals": [
+        {
+          "through": 512,
+          "route": "r96-mathkv"
+        },
+        {
+          "through": 640,
+          "route": "mathkv"
+        },
+        {
+          "through": 1024,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 1152,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 1280,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 1408,
+          "route": "previous"
+        },
+        {
+          "through": 1536,
+          "route": "r96-mathkv"
+        },
+        {
+          "through": 1664,
+          "route": "previous"
+        },
+        {
+          "through": 1792,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 1920,
+          "route": "mathkv"
+        },
+        {
+          "through": 2048,
+          "route": "previous"
+        },
+        {
+          "through": 2304,
+          "route": "mathkv"
+        },
+        {
+          "through": 32768,
+          "route": "previous"
+        }
+      ]
+    },
+    {
+      "model": "M",
+      "B": 8,
+      "intervals": [
+        {
+          "through": 512,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 640,
+          "route": "r64-mathkv"
+        },
+        {
+          "through": 896,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 1024,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 1152,
+          "route": "r96-mathkv"
+        },
+        {
+          "through": 1280,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 1408,
+          "route": "previous"
+        },
+        {
+          "through": 1536,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 1664,
+          "route": "previous"
+        },
+        {
+          "through": 32768,
+          "route": "mathkv"
+        }
+      ]
+    },
+    {
+      "model": "M",
+      "B": 16,
+      "intervals": [
+        {
+          "through": 512,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 640,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 768,
+          "route": "mathkv"
+        },
+        {
+          "through": 1152,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 1280,
+          "route": "mathkv"
+        },
+        {
+          "through": 1408,
+          "route": "previous"
+        },
+        {
+          "through": 1536,
+          "route": "r96-mathkv"
+        },
+        {
+          "through": 1664,
+          "route": "previous"
+        },
+        {
+          "through": 32768,
+          "route": "mathkv"
+        }
+      ]
+    },
+    {
+      "model": "M",
+      "B": 32,
+      "intervals": [
+        {
+          "through": 640,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 768,
+          "route": "mathkv"
+        },
+        {
+          "through": 1152,
+          "route": "r96-mathkv"
+        },
+        {
+          "through": 1280,
+          "route": "mathkv"
+        },
+        {
+          "through": 1408,
+          "route": "previous"
+        },
+        {
+          "through": 1536,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 1664,
+          "route": "previous"
+        },
+        {
+          "through": 32768,
+          "route": "mathkv"
+        }
+      ]
+    },
+    {
+      "model": "L",
+      "B": 1,
+      "intervals": [
+        {
+          "through": 512,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 768,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 1152,
+          "route": "r96-mathkv"
+        },
+        {
+          "through": 1280,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 1408,
+          "route": "previous"
+        },
+        {
+          "through": 1536,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 1664,
+          "route": "previous"
+        },
+        {
+          "through": 1920,
+          "route": "r96-mathkv"
+        },
+        {
+          "through": 2048,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 2176,
+          "route": "r96-mathkv"
+        },
+        {
+          "through": 2304,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 2432,
+          "route": "previous"
+        },
+        {
+          "through": 2560,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 2688,
+          "route": "previous"
+        },
+        {
+          "through": 3584,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 3968,
+          "route": "previous"
+        },
+        {
+          "through": 4096,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 4224,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 6016,
+          "route": "previous"
+        },
+        {
+          "through": 8192,
+          "route": "mathkv"
+        },
+        {
+          "through": 32768,
+          "route": "previous"
+        }
+      ]
+    },
+    {
+      "model": "L",
+      "B": 2,
+      "intervals": [
+        {
+          "through": 768,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 896,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 1024,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 1152,
+          "route": "r96-mathkv"
+        },
+        {
+          "through": 1920,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 2048,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 2176,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 2560,
+          "route": "mathkv"
+        },
+        {
+          "through": 32768,
+          "route": "previous"
+        }
+      ]
+    },
+    {
+      "model": "L",
+      "B": 4,
+      "intervals": [
+        {
+          "through": 512,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 768,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 1024,
+          "route": "r104-mathkv"
+        },
+        {
+          "through": 1152,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 1280,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 1408,
+          "route": "previous"
+        },
+        {
+          "through": 1536,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 1664,
+          "route": "previous"
+        },
+        {
+          "through": 32768,
+          "route": "mathkv"
+        }
+      ]
+    },
+    {
+      "model": "L",
+      "B": 8,
+      "intervals": [
+        {
+          "through": 640,
+          "route": "mathkv"
+        },
+        {
+          "through": 896,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 1024,
+          "route": "r88-mathkv"
+        },
+        {
+          "through": 1536,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 1664,
+          "route": "previous"
+        },
+        {
+          "through": 32768,
+          "route": "mathkv"
+        }
+      ]
+    },
+    {
+      "model": "L",
+      "B": 16,
+      "intervals": [
+        {
+          "through": 896,
+          "route": "mathkv"
+        },
+        {
+          "through": 1024,
+          "route": "previous"
+        },
+        {
+          "through": 1536,
+          "route": "mathkv"
+        },
+        {
+          "through": 1664,
+          "route": "previous"
+        },
+        {
+          "through": 1920,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 32768,
+          "route": "mathkv"
+        }
+      ]
+    },
+    {
+      "model": "L",
+      "B": 32,
+      "intervals": [
+        {
+          "through": 512,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 640,
+          "route": "mathkv"
+        },
+        {
+          "through": 768,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 896,
+          "route": "r112-mathkv"
+        },
+        {
+          "through": 1152,
+          "route": "r96-mathkv"
+        },
+        {
+          "through": 1280,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 1408,
+          "route": "previous"
+        },
+        {
+          "through": 1536,
+          "route": "r96-mathkv"
+        },
+        {
+          "through": 1664,
+          "route": "previous"
+        },
+        {
+          "through": 1920,
+          "route": "r80-mathkv"
+        },
+        {
+          "through": 32768,
+          "route": "mathkv"
+        }
+      ]
+    }
+  ]
+}

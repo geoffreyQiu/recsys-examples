@@ -1,12 +1,6 @@
 # RDMA 101: a remote read from post to consumer
 
-What happens when this GPU needs bytes that sit in another node's host memory and reads them with RDMA (remote direct
-memory access: the NIC moves the bytes by DMA, direct memory access, with no CPU on the remote side): the steps of one
-RDMA read (§1; §1.1 follows one 4 MiB layer through them), the syncing a GPU kernel needs before it may use the bytes
-(§2), who does each step in the POC's two fastest mechanisms ([results.md](results.md) §4.2), CPU verbs (a CPU thread
-posts the reads) and raw GDAKI (a GPU thread posts them; GDAKI: §4.1) (§3), and where the GPU-initiated RDMA libraries
-NVSHMEM, UCX and NIXL fit (§4). Code links are to this POC (`examples/hstu-poc`). The per-tile flow in detail:
-[per-tile-walkthrough.md](per-tile-walkthrough.md); results: [results.md](results.md) and [sol.md](sol.md).
+A remote read moves history K/V from registered host memory on the storage node into GPU memory on the inference node. This guide follows one request from posting through completion, then shows how CPU verbs and raw GDAKI publish progress to attention. [Kernel walkthrough](per-tile-walkthrough.md) · [Measured results](results.md)
 
 ## 1. One RDMA read, step by step
 
@@ -120,7 +114,7 @@ and one chunk is one RDMA READ.
 | M_max | largest single read | 1 GiB | RDMA limit | device (`max_msg_sz`) |
 | G | memory buffers per WQE (one, so each chunk must be contiguous) | 1 | impl; ≤ G_max | [line 508](../csrc/verbs_kv.cpp#L508) |
 | G_max | most memory buffers per WQE | 30 | RDMA limit | device (`max_sge`) |
-| N | queue pairs (QPs) per connection | 4 | impl; ≤ N_max | `--nqp 4` in the run scripts ([line 44](../tools/p2t_grid.sh#L44)) |
+| N | queue pairs (QPs) per connection | 4 | impl; ≤ N_max | `--nqp 4` in the run scripts ([line 44](../bench/c256/p2t_grid.sh#L44)) |
 | N_max | most QPs per NIC | 262,144 | RDMA limit | device (`max_qp`) |
 | — | reads dealt to the QPs in turn: read i → QP i mod N | — | impl | [line 205](../csrc/verbs_kv.cpp#L205) |
 | — | each layer's reads go to the NIC in one call per QP, one doorbell each | — | impl | [line 229](../csrc/verbs_kv.cpp#L229) |
@@ -295,9 +289,9 @@ safely, six things must hold:
    bulk-copy unit). TMA reads memory through the *async proxy*, which the acquire alone does not order, so after the
    acquire the thread that issues the load runs `fence.proxy.async.global`.
 5. **Buffer reuse.** The next request may overwrite the landing buffer and the progress words only once this
-   request's attention has read them. Plain runs (one request at a time, [results.md](results.md) §2.5) wait on the
+   request's attention has read them. Plain runs (one request at a time, [results.md](results.md) ) wait on the
    host between requests (`--isolated`, [line 265](../bench/grid.py#L265)); the
-   serving ring ([results.md](results.md) §5) gives every request in flight its own KV slot.
+   serving ring  gives every request in flight its own KV slot.
 6. **Errors.** A failed read always produces an error CQE, and the QP then fails every later WQE. A consumer that
    spins on a progress word needs a way out, and the POC has none. In CPU verbs the worker stops at the error CQE, and
    the attention spins forever (with the relay option of §3, the relay kernel too). Raw GDAKI publishes the failed
@@ -312,7 +306,7 @@ serve waits per layer, not waits per tile inside a running attention kernel.
 
 ## 3. Who does each step in CPU verbs and raw GDAKI
 
-Both paths with per-tile waits, as run in the report (their options: [results.md](results.md) Appendix A). Sequence
+Both paths with per-tile waits, as run in the report (their options: [implementation guide](../plain/README.md)). Sequence
 diagrams of one request: [CPU verbs](figs/per-tile-verbs.png), [raw GDAKI](figs/per-tile-raw.png).
 
 | Step | CPU verbs, per-tile | Raw GDAKI, per-tile |
@@ -341,7 +335,7 @@ verbs the CPU does all of it, down to writing the progress word into GPU memory.
   and maps it for the CPU (`gdr_map`); layer l's word sits at byte 8·l. Acting on the word relies on the two
   orderings of §2 (items 2 and 3) that are tested rather than documented.
 - **Options of CPU verbs' progress path** (the full list: [per-tile-walkthrough.md](per-tile-walkthrough.md) §7),
-  each measured in [sol.md](sol.md) §7 against the implementation above (level t4s there):
+  each measured in [C256 transport measurements](../results/bf16/c256/transport/transport-comparison.csv) against the implementation above (level t4s there):
   - **The one-read relay** (level t2): the worker writes its word only to pinned host memory, `prog_host[l]`. A
     one-thread relay kernel on a side branch of the request graph reads that word over PCIe (volatile load, then
     `__threadfence_system()`) and writes `tsteps[l]` in GPU memory with `st.release.gpu`
@@ -365,154 +359,13 @@ verbs the CPU does all of it, down to writing the progress word into GPU memory.
   and rings the doorbell itself. The posting is split so that the graph launch does not wait until every layer has
   been posted: posting every layer before the launch (level g4s) delays the launch by 2–84 µs; latency change: slower
   at 2 of the 24 cells (S, one user, 0.5k: 1.6%, 3.2 µs; M, one user, 0.5k: 1.1%, 6.5 µs) and a tie at the other 22
-  (within 0.5%) ([sol.md](sol.md) §7).
+  (within 0.5%) ([C256 transport measurements](../results/bf16/c256/transport/transport-comparison.csv)).
 - **Who rings raw GDAKI's doorbell** is chosen by DOCA when the QPs are created. The POC asks for `AUTO`
   ([line 411](../csrc/raw_gdaki.cu#L411)), which picks
   GPU-rung doorbells if the NIC's doorbell page can be mapped into the GPU, and a CPU proxy otherwise. A CPU proxy
   needs a thread that drives it, which the POC never starts. On Eos `AUTO` picks GPU-rung doorbells: raw GDAKI's
   reads complete although no proxy thread runs. Forcing them in NCCL GIN (GPU-Initiated Networking, NCCL's device
   API; `NCCL_GIN_GDAKI_NIC_HANDLER=2`) also ran at full bandwidth.
-
-## 4. GPU-initiated RDMA libraries
-
-### 4.1 One mechanism, several wrappers
-
-Letting GPU threads post, ring the doorbell and poll (the poster's and the poller's steps 1, 2 and 5 of §1; the NIC
-still does 3 and 4), with the SQ, CQ and DBR in GPU memory and the NIC's doorbell page mapped into the GPU, is called
-**GDAKI** (GPUDirect Async Kernel-Initiated). NVSHMEM implements it twice: its original **IBGDA** transport
-(InfiniBand GPUDirect Async, NVSHMEM's own mlx5 code) and, since 3.7, a **gpunetio** transport on DOCA GPUNetIO.
-Every option in which GPU threads post the WQEs drives the NIC this way:
-
-```mermaid
-flowchart TB
-    RAW["Raw GDAKI (this POC)"] --> DOCA
-    GIN["NCCL GIN, GDAKI backend"] --> DOCA
-    NVG["NVSHMEM gpunetio transport (3.7+)"] --> DOCA
-    UCXD["UCX device API: rc_gda transport (1.20+)"] --> DOCA
-    NIXLD["NIXL device API"] --> UCXD
-    NIXLG["NIXL GPUNetIO plugin"] --> DOCA
-    NVI["NVSHMEM IBGDA transport"] --> DEVX
-    DOCA["DOCA GPUNetIO device verbs (NCCL, NVSHMEM and UCX 1.21+ bundle copies, NIXL's plugin uses the DOCA SDK)"] --> NIC
-    DEVX["NVSHMEM's own mlx5 code"] --> NIC
-    NIC["ConnectX NIC: SQ, CQ and DBR in GPU memory, doorbell page mapped into the GPU"]
-```
-
-Options that are GPU-triggered but post from a CPU thread, like CPU verbs, do not: NCCL's GIN-Proxy backend,
-NVSHMEM's IBRC transport and NIXL's proxy mode. CPU-assisted modes (DOCA's `CPU_PROXY` handler, the `cpu` NIC handler
-of NVSHMEM's IBGDA) leave only the doorbell to a CPU thread.
-
-The options differ in what surrounds the mechanism: who the peers are, how remote memory is named and how completion
-is reported. Raw GDAKI: any RC peer, a raw address and `rkey`, a ticket per QP. NCCL GIN: the ranks of a
-communicator, a collectively registered window and an offset, a flush ticket per context. NVSHMEM: the PEs of one
-job, a symmetric address and a PE number, `quiet`. UCX device API: endpoints and memory lists built by the host,
-completion per request.
-
-### 4.2 NVSHMEM and IBGDA
-
-**NVSHMEM** is NVIDIA's OpenSHMEM library for GPU clusters (current release 3.8.0, September 2026).
-- A job is a fixed set of processes, *PEs* (processing elements), started and initialized together; each PE uses
-  exactly one GPU (normally its own; several PEs may share one GPU, with limits).
-- All PEs allocate the same buffers together from a *symmetric heap* in GPU memory (`nvshmem_malloc`), so a remote
-  location is named by a local pointer plus a PE number, and the library supplies the remote address and key.
-- CUDA kernels call `nvshmem_get` and `nvshmem_put` (blocking, or non-blocking `_nbi`; per thread, warp or block),
-  `put_signal` with `signal_wait_until`, atomics, `fence` (orders, does not wait) and `quiet` (waits until everything
-  this PE issued is complete).
-- A *remote transport* carries operations between nodes. In **IBRC** (InfiniBand reliable connection), the default, a
-  CPU proxy thread builds the WQEs and polls a host CQ: the CPU verbs scheme, triggered from the GPU through a
-  host-memory queue. **IBGDA** (since 2.6, enabled with `NVSHMEM_IB_ENABLE_IBGDA=1`) is GDAKI in NVSHMEM's own code:
-  the GPU thread that calls `nvshmem_get` reserves SQ slots, writes an RDMA READ WQE, rings the doorbell (at once when
-  no other thread is posting to the QP, otherwise at the latest every 32 requests by default) and later polls a
-  one-entry CQ in GPU memory inside `quiet` or the blocking get. Since 3.7 the **gpunetio** transport
-  (`NVSHMEM_REMOTE_TRANSPORT=gpunetio` with `NVSHMEM_GPUNETIO_ENABLE_GDAKI=1`) does the same through DOCA GPUNetIO.
-  Our raw GDAKI is this scheme written by hand.
-
-**Fit for this workload**
-- **GPU-free KV storage cannot take part.** The remote side of a get must be a symmetric address of a PE, and every PE
-  needs a GPU; no call takes a raw address and `rkey`.
-- With GPUs on the KV storage node, the only documented way for its host memory to join is
-  `nvshmemx_buffer_register_symmetric`, a collective call with the same size on every PE, so every requester must
-  back an equally large buffer. It is documented for GPU memory and Grace's extended GPU memory; ordinary x86 host
-  memory goes through the same code but is undocumented. The 3.8.0 source also has a hidden
-  `NVSHMEM_HEAP_KIND=SYSMEM` host heap: undocumented, untested with IBGDA, and still one GPU per PE.
-- **Completion is coarser than our tickets.** A non-blocking get completes at the next `quiet`, which waits for
-  everything posted on the QPs it covers (`nvshmemx_qp_quiet`, since 3.5.19, narrows it to chosen QPs); there is no
-  get with a signal. Per-step progress would take blocking per-warp gets, or one QP per step in flight.
-- **The NIC work is the same.** IBGDA gets reach 49.1 GB/s on ConnectX-7 NDR in the Demystifying NVSHMEM paper
-  (NVSHMEM 3.8.0, B200; 64 CTAs of 1024 threads, 64 RC QPs per PE), line rate like ours. In the NCCL GIN paper's Eos
-  measurements (put with signal, ping-pong, 4–128 B; NVSHMEM 3.4.5, NCCL 2.28), IBGDA had the slowest small-message
-  round trip: 24.3 µs, against 16.0 µs for IBRC and 16.7 µs for GIN's GDAKI backend. NVSHMEM's performance guide notes
-  that a GPU thread fills in a WQE more slowly than a CPU thread, yet GIN's GDAKI backend, which also builds its WQEs
-  on the GPU, came within 0.7 µs of IBRC. DeepEP ran on IBGDA and has since moved to NCCL GIN.
-
-### 4.3 UCX and its GPU device API
-
-**UCX** is an open-source communication library: UCP is the API (endpoints, memory registration, remote memory access,
-atomics, active messages), UCT the transports beneath it (InfiniBand RC and UD over mlx5 or verbs, DC over mlx5,
-shared memory, CUDA copy and IPC, GDRCopy, TCP).
-- **Host API.** Create a context, a worker (the progress engine) and an endpoint per peer; register memory
-  (`ucp_mem_map`) and send the peer its packed key; then call `ucp_get_nbx` or `ucp_put_nbx` and drive
-  `ucp_worker_progress` until the request completes. A `ucp_get_nbx` into GPU memory becomes a CPU-posted RDMA read
-  that lands in GPU memory: the CPU verbs scheme plus UCX's connection management, multi-rail and protocol selection.
-- **GPU device API** (UCX 1.20, reworked in 1.21; 1.23.0 is current, November 2026). The host builds *memory lists*
-  in GPU memory (local buffers; remote address, key and endpoint), and a kernel calls `ucp_device_put` (an RDMA
-  write), `ucp_device_counter_inc` (a remote 64-bit atomic add, used as the signal) and `ucp_device_progress_req`
-  (completion of one request), per thread, warp, block or grid. A `ucp_device_flush` over a whole *channel* (one
-  GPU-side connection to a peer, backed by one RC QP) is on the master branch after 1.23.0. **There is no device-side
-  get in any release:** `ucp_device_get` is an open pull request
-  ([openucx/ucx#12466](https://github.com/openucx/ucx/pull/12466), opened 2026-11-25).
-- Between nodes over InfiniBand the device calls run on the UCT transport **rc_gda**, built on DOCA GPUNetIO device
-  verbs (in UCX's own tree since 1.21): one RC QP per channel, its SQ and a one-entry CQ in GPU memory, the doorbell
-  rung by the posting GPU thread. That is GDAKI. NVLink peers use `cuda_ipc` instead, and 1.23 also has a proxy lane,
-  D2P, without READ.
-- **Fit:** besides the missing get, UCX opens rc_gda only on a NIC that it pairs with a local GPU, and rc_gda must run
-  at both ends of a channel, so GPU-free KV storage cannot be the peer (read from the code, not tested).
-
-### 4.4 NIXL
-
-**NIXL** (NVIDIA Inference Xfer Library) moves data for inference serving between *agents* that can join and leave
-at run time, through pluggable backends (UCX by default; also DOCA GPUNetIO, libfabric, Mooncake, GPUDirect Storage,
-object stores). Memory is registered by type, DRAM or VRAM for network transfers (FILE, BLK or OBJ for the storage
-backends); transfers are READs or WRITEs.
-- **Host API:** a READ from a remote agent's DRAM into local VRAM over the UCX backend is supported today
-  (`ucp_get_nbx`, posted and completed by the CPU; not run in this POC). The KV storage runs a NIXL agent with the UCX
-  backend and, from the code, needs no GPU. Through the GPUNetIO backend the same host-API READ is posted by a CUDA
-  kernel that the backend launches, and every agent appears to need a GPU.
-- **Device API** (`nixl::gpu::put`, `atomicAdd`, `getPtr`, `flush`, and on the main branch `get`; release 1.5.2 has
-  no `get`): in UCX-direct mode each call maps to the UCX device API (`flush` needs UCX master); in proxy mode GPU
-  threads queue commands that CPU threads post through UCX's host API, as in GIN-Proxy. `get` is a placeholder that
-  returns `NIXL_ERR_NOT_SUPPORTED` in both modes. Open pull requests add it in UCX-direct mode
-  ([ai-dynamo/nixl#2771](https://github.com/ai-dynamo/nixl/pull/2771), which needs the UCX get) and as a DOCA
-  GPUNetIO get from "registered pinned Host or VRAM into local VRAM"
-  ([ai-dynamo/nixl#2587](https://github.com/ai-dynamo/nixl/pull/2587)): exactly our access pattern, but that backend
-  appears to need a GPU on every agent.
-
-### 4.5 Recommendation
-
-| Option | GPU-initiated read today | GPU-free KV storage | Completion |
-|---|---|---|---|
-| Raw GDAKI (this POC) | yes | yes | a ticket per QP, any step |
-| NCCL GIN, GDAKI backend | yes | no: the KV storage must be a GPU rank | a flush ticket per context and step |
-| NVSHMEM, IBGDA or gpunetio | yes | no: every PE needs a GPU | `quiet` over whole QPs, or a blocking get |
-| UCX device API | no: get is an open pull request | no: the peer must run rc_gda (from the code) | per request (channel flush on master only) |
-| NIXL device API | no: get is a placeholder | UCX-direct: no (the peer must run rc_gda); proxy mode: possibly, since CPU threads post through UCX's host API, but it has no get | per transfer |
-| NIXL host API (UCX backend) or UCX host API | no: the CPU posts | yes | per request, to the CPU |
-| NIXL host API, GPUNetIO backend | no: the CPU calls `postXfer`, and a kernel the backend launches posts the READ | apparently no: every agent loads the backend on a GPU (from the code) | per transfer, to the CPU |
-
-- **Not for speed.** The GPU-initiated libraries drive the NIC the way raw GDAKI does (GPU-written WQEs and
-  doorbells). The transfer already runs at 99.8% of the link's payload rate ([sol.md](sol.md) §6.1), and sustained
-  serving at 97–99% of the NIC's payload ceiling ([sol.md](sol.md) §4, [results.md](results.md) §5). None of the
-  libraries was measured here; what a library changes is per-request overhead (dispatch, default doorbell batching,
-  extra fences, NVSHMEM's read-back), in either direction.
-- **Not possible for this topology today.** None of them reads from GPU-free KV storage on the GPU's initiative:
-  NVSHMEM needs a PE with a GPU at the remote end, and the UCX and NIXL device APIs have no get yet and need a GPU at
-  the remote end.
-- **Worth watching for production: NIXL**, the integration point for inference serving. Its host-API READ supports
-  GPU-free KV storage today (from the code; not run here); it is CPU-posted, so it belongs with CPU verbs, and
-  per-tile waits would need a CPU thread that turns its completions into progress words in GPU memory, as the CPU
-  verbs worker does (§3). Once the UCX and NIXL get pull requests land, a NIXL GPU-side get would be a maintained
-  version of raw GDAKI, for KV storage that has GPUs. A cheap check of the host path is `nixlbench --op_type READ
-  --initiator_seg_type VRAM --target_seg_type DRAM`, run on both nodes with `--runtime_type ASIO --asio_address
-  <target-ip> --asio_port <port>` (or against an etcd server).
 
 ## Sources
 
@@ -532,9 +385,3 @@ Checked on 2026-11-26 and 2026-11-27.
   `gdaki_device.cuh`, `env_defs.h`);
   [IBGDA blog](https://developer.nvidia.com/blog/improving-network-performance-of-hpc-systems-using-nvidia-magnum-io-nvshmem-and-gpudirect-async/)
   (2022); [GDA-KI blog](https://developer.nvidia.com/blog/doca-gpunetio-gda-ki-unified-gpu-networking/) (October 2026).
-- Papers: NCCL GIN, [arXiv 2511.15076](https://arxiv.org/abs/2511.15076) (Eos measurements); Demystifying NVSHMEM,
-  [arXiv 2606.05951v2](https://arxiv.org/abs/2606.05951v2) (18 November 2026).
-- UCX 1.23.0 and master ([github.com/openucx/ucx](https://github.com/openucx/ucx)): `NEWS`, `src/ucp/api/device/`,
-  `src/uct/ib/mlx5/gdaki/`, `src/ucp/core/ucp_context.c` (transport aliases).
-- NIXL main and release 1.5.2 ([github.com/ai-dynamo/nixl](https://github.com/ai-dynamo/nixl)): `src/api/device/gpu/`,
-  `src/api/cpp/nixl_types.h`, `src/plugins/ucx/`, `src/plugins/gpunetio/`, `benchmark/nixlbench/`.

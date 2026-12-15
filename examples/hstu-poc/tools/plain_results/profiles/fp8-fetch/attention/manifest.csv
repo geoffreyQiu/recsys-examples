@@ -1,0 +1,7 @@
+model,B,H,arm,mode
+S,1,512,installed,verbs.t4s.tile
+S,1,1024,installed,verbs.t4s.tile
+S,1,2048,installed,verbs.t4s.tile
+M,1,512,installed,verbs.t4s.tile
+M,1,1024,installed,verbs.t4s.tile
+M,1,2048,installed,verbs.t4s.tile

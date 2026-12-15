@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
 """Speed-of-light (SoL) model of one HSTU ranking request, recompute and remote fetch, on one H100 SXM + one CX-7 NDR.
 
-    tools/sol.py ops CONFIG B L              per-operation roofline table of both workflows
-    tools/sol.py grid [results/p2t]          SoL latency of every grid point vs the measured latency (markdown)
-    tools/sol.py serving                     SoL serving ceilings and M/D/1 latency at the SoL service time
-    tools/sol.py vs DIR MODE[,MODE]          one session (results/tlfinal): recompute, local hit and the fetch
-                                             implementations against their SoL (results/sol_lat/sol_vs_measured.md)
-    tools/sol.py serving_md [results/p5x]    SoL serving table with the measured relaxed-target campaign
-                                             (results/sol_lat/serving_sol.md)
-    tools/sol.py json OUT [results/p2t]      everything above as JSON (for the figures)
+    python tools/sol.py ops M 4 4096
+    python tools/sol.py grid
+    python tools/sol.py vs MEASUREMENTS MODE[,MODE]
+    python tools/sol.py json OUTPUT [MEASUREMENTS]
 
 Model (docs/sol.md):
 - The least operations of a request, fully fused: per layer one projection GEMM (LayerNorm prologue, bias + SiLU
@@ -180,47 +176,6 @@ def sol_fetch(c, B, L, C=256, rows=None, per_layer=False, t_rdma=None, *, payloa
     return t, dict(transfer=xfer, compute=comp, after_last=t - xfer)
 
 
-# ---------------------------------------------------------------- serving
-def per_user_gpu_s(c, L, strategy, C=256):
-    """GPU time per user at SoL in a large batch (weights amortized: B = 1024)."""
-    B = 1024
-    ops = ops_recompute(c, B, L, C) if strategy == "recompute" else ops_fetch(c, B, L, C)
-    return sum(o["t"] for o in ops) / B
-
-
-def ceilings(c, L, C=256):
-    f_nic = HW["nic"] / kv_bytes(c, 1, L)
-    f_gpu = 1 / per_user_gpu_s(c, L, "fetch", C)
-    r_gpu = 1 / per_user_gpu_s(c, L, "recompute", C)
-    return dict(fetch=min(f_nic, f_gpu), fetch_nic=f_nic, fetch_gpu=f_gpu, recompute=r_gpu)
-
-
-def md1_p99(rho, S, n=400000, seed=1):
-    """p99 sojourn time of an M/D/1 queue (service time S, load rho), simulated (Lindley)."""
-    import numpy as np
-    rng = np.random.default_rng(seed)
-    a = rng.exponential(S / rho, size=n)
-    w = np.zeros(n)
-    for i in range(1, n):                 # waiting time recursion
-        w[i] = max(0.0, w[i - 1] + S - a[i])
-    return float(np.percentile(w[n // 10:], 99) + S)
-
-
-def md1_capacity(S, target, tail=0.0):
-    """Highest load rho at which the M/D/1 p99 sojourn + tail stays within target (bisection on rho)."""
-    if S + tail > target:
-        return 0.0
-    lo, hi = 0.0, 0.9999
-    for _ in range(18):
-        mid = (lo + hi) / 2
-        if md1_p99(mid, S, n=120000) + tail <= target:
-            lo = mid
-        else:
-            hi = mid
-    return lo
-
-
-# ---------------------------------------------------------------- measured data (results/p2t)
 def load_measured(d):
     """{(config, B, L): {mode: host-clock mean ms}} from the P2t grid (recompute, local, every RDMA mode)."""
     m = {}
@@ -323,59 +278,10 @@ def cmd_vs(d, fetch_modes):
         print("| " + " | ".join(cols) + " |")
 
 
-def cmd_serving_md(d):
-    """SoL serving ceilings and M/D/1 limits next to the measured relaxed-target campaign (results/p5x; fetch: raw
-    GDAKI with the fused wait). Measured conventions as tools/p5x_report.py: a load step passes 'p99 <= 100 ms' with
-    p99 <= 100 ms, >= 90% of the offered load achieved and no data error, and that capacity is the highest offered load
-    that passes; 'sustained' needs >= 97% achieved and p99 <= 2 s, and is the highest min(offered, achieved)."""
-    rows = []
-    for f in glob.glob(os.path.join(d, "*.jsonl")):
-        rows += [json.loads(x) for x in open(f) if x.strip()]
-    rows = [r for r in rows if not r.get("cotenant")]
-
-    def ok(r, level):
-        if r.get("err_requests", 0) or r.get("bad_words", 0):
-            return False
-        if level == "sustained":
-            return r["achieved"] >= 0.97 * r["offered"] and r["p99_ms"] <= 2000.0
-        return r["p99_ms"] <= level and r["achieved"] >= 0.9 * r["offered"]
-
-    def cap(sel, level):
-        v = [min(r["offered"], r["achieved"]) if level == "sustained" else r["offered"]
-             for r in rows if sel(r) and ok(r, level)]
-        return max(v) if v else None
-    # M/D/1 at 90% load: mean sojourn 5.5 S (Pollaczek-Khinchine); p99 simulated, median of five long runs
-    k99 = sorted(md1_p99(0.9, 1.0, n=2000000, seed=s) for s in range(5))[2]
-    print(f"M/D/1 at 90% load: mean 5.50 S, p99 {k99:.1f} S (median of 5 runs of 2 M requests)\n")
-    hdr = ["config", "history", "NIC ceiling", "GPU ceiling (fetch)", "recompute SoL ceiling",
-           "fetch at p99 ≤ 100 ms, SoL (M/D/1)", "fetch latency at 90% load, mean / p99",
-           "measured fetch: sustained / p99 ≤ 100 ms", "recompute SoL ÷ measured (sustained)"]
-    print("| " + " | ".join(hdr) + " |")
-    print("|" + "---|" * len(hdr))
-    for c in ("M", "L"):
-        for L in (1024, 4096, 16384, 32768):
-            cz = ceilings(c, L)
-            S = 1 / cz["fetch"]
-            tail = sol_fetch(c, 1, L)[0] - kv_bytes(c, 1, L) / HW["nic"]
-            md1 = md1_capacity(S, 0.1, tail) * cz["fetch"]
-            fsel = (lambda r, c=c, L=L: r["kind"] == "fetch" and r["strategy"] == "raw.t.fused"
-                    and r["config"] == c and int(r["L"]) == L)
-            rsel = lambda r, c=c, L=L: r["kind"] == "recompute" and r["config"] == c and int(r["L"]) == L  # noqa: E731
-            fs, f100, rs = cap(fsel, "sustained"), cap(fsel, 100.0), cap(rsel, "sustained")
-            n = lambda x: "–" if x is None else f"{x:,.0f}"  # noqa: E731
-            ratio = "–" if not rs else f"{cz['recompute'] / rs:.1f}×"
-            print(f"| {c} | {L // 1024}k | {cz['fetch_nic']:,.0f} /s | {cz['fetch_gpu']:,.0f} /s | "
-                  f"{cz['recompute']:,.0f} /s | {md1:,.0f} /s | {5.5 * S * 1e3:.1f} / {k99 * S * 1e3:.0f} ms | "
-                  f"{n(fs)} / {n(f100)} /s | {ratio} |")
-
-
-def breakeven_sol(c, B, kind="latency"):
-    """History length where fetch SoL = recompute SoL (latency at batch B) or the serving ceilings cross."""
+def breakeven_sol(c, B):
+    """Upper history length at which fetch and recompute have equal modeled latency."""
     def diff(L):
-        if kind == "latency":
-            return sol_fetch(c, B, L)[0] - sol_recompute(c, B, L)
-        cz = ceilings(c, L)
-        return cz["recompute"] - cz["fetch"]
+        return sol_fetch(c, B, L)[0] - sol_recompute(c, B, L)
     # the crossing above 1k: below ~0.2k fetch also wins (recompute computes history + candidates), not of interest
     lo = 1024
     if diff(lo) < 0:
@@ -394,38 +300,17 @@ def breakeven_sol(c, B, kind="latency"):
     return (lo + hi) / 2
 
 
-def cmd_serving():
-    print("| config | L | fetch ceiling (NIC) | fetch GPU SoL | recompute SoL ceiling | ratio | fetch p99<=100ms |")
-    print("|---|---|---|---|---|---|---|")
-    for c in CFG:
-        for L in (1024, 2048, 4096, 8192, 16384, 32768):
-            cz = ceilings(c, L)
-            S = 1 / cz["fetch"]
-            tail = sol_fetch(c, 1, L)[0] - kv_bytes(c, 1, L) / HW["nic"]
-            cap = md1_capacity(S, 0.1, tail) * cz["fetch"]
-            print(f"| {c} | {L} | {cz['fetch_nic']:.0f} | {cz['fetch_gpu']:.0f} | {cz['recompute']:.0f} | "
-                  f"{cz['fetch'] / cz['recompute']:.2f} | {cap:.0f} |")
-    for c in CFG:
-        print(f"{c}: SoL throughput break-even {breakeven_sol(c, 1, 'throughput') / 1024:.1f}k, latency break-even "
-              f"B=1 {breakeven_sol(c, 1) / 1024:.1f}k, B=8 {breakeven_sol(c, 8) / 1024:.1f}k")
-
-
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "grid"
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if cmd == "ops":
         cmd_ops(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]))
     elif cmd == "grid":
-        cmd_grid(sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, "results", "p2t"))
-    elif cmd == "serving":
-        cmd_serving()
+        cmd_grid(sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, "results", "bf16", "c256", "transport"))
     elif cmd == "vs":
         cmd_vs(sys.argv[2], sys.argv[3].split(","))
-    elif cmd == "serving_md":
-        cmd_serving_md(sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, "results", "p5x"))
     elif cmd == "json":
-        d = sys.argv[3] if len(sys.argv) > 3 else os.path.join(here, "results", "p2t")
+        d = sys.argv[3] if len(sys.argv) > 3 else os.path.join(here, "results", "bf16", "c256", "transport")
         out = dict(hw=HW, lat=LAT, grid=grid_rows(d),
-                   breakeven={c: dict(throughput=breakeven_sol(c, 1, "throughput"),
-                                      latency={B: breakeven_sol(c, B) for B in (1, 2, 4, 8, 16, 32)}) for c in CFG})
+                   breakeven={c: dict(latency={B: breakeven_sol(c, B) for B in (1, 2, 4, 8, 16, 32)}) for c in CFG})
         json.dump(out, open(sys.argv[2], "w"), indent=1)

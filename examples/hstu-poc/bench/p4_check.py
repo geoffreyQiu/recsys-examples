@@ -47,6 +47,7 @@ def main():
     a = ap.parse_args()
     assert a.variants.split(",")[0] == "5a", "the first variant must be 5a (the reference output)"
     rank, world, local = hd.init()
+    failed = []
     n = world // 2
     infer = rank < n
     peer = rank + n if infer else rank - n
@@ -161,6 +162,8 @@ def main():
         for v, diffs in out.items():
             expect_equal = v != "nowait"
             ok = all(d == 0.0 for d in diffs) if expect_equal else all(d > 0.0 for d in diffs)
+            if not ok:
+                failed.append(v)
             nan = sum(d != d for d in diffs)
             shown = (', '.join(f'{d:.3g}' for d in diffs) if len(diffs) <= 5 else
                      f"non-zero in {sum(d != 0.0 for d in diffs)} of {len(diffs)} (NaN in {nan}), largest "
@@ -169,6 +172,8 @@ def main():
                   f"{'PASS' if ok else 'FAIL'} ({'must equal' if expect_equal else 'must differ'})", flush=True)
     hd.barrier()
     tr.destroy()
+    if failed:
+        raise RuntimeError(f"Output check failed for {a.transport}: {failed}")
 
 
 if __name__ == "__main__":

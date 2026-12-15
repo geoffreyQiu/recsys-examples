@@ -1,0 +1,41 @@
+--- a/attn/hstu_hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp
++++ b/attn/hstu_hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp
+@@ -495,10 +495,7 @@
+     // this tile's history rows have landed. The history is transferred from its end backwards (the loop below
+     // consumes key blocks last-to-first): *kv_ready = number of chunks landed for this layer (every user),
+     // 0x7fffffff once the layer is complete. Blocks past the history (the candidates' own rows) need no wait.
+-    const int kv_tile_mode = mainloop_params.kv_wait_mode & 0x3f;
+-    // Experiment bit 6 gates the first historical read on the final progress step.
+-    // Packetization, producer, progress word, graph and candidate-only work are identical.
+-    const bool full_history_gate = (mainloop_params.kv_wait_mode & 0x40) != 0;
++    const int kv_tile_mode = mainloop_params.kv_wait_mode & 0x7f;
+     const int kv_tile_rows = mainloop_params.kv_wait_mode >> 8;
+     const int kv_hist_len = Is_target ? seqlen_traits_k.actual_seq_len_h : seqlen_traits_k.actual_seq_len;
+     // kv_got: the progress this thread last observed (with acquire + proxy fence); a tile it already covers needs
+@@ -513,7 +510,7 @@
+       if (kv_tile_mode == 5) {
+         const int start = nb * static_cast<int>(get<1>(TileShape_MNK{}));
+         if (start < kv_hist_len) {
+-          const int need = (kv_hist_len - (full_history_gate ? 0 : start) + kv_tile_rows - 1) / kv_tile_rows;
++          const int need = (kv_hist_len - start + kv_tile_rows - 1) / kv_tile_rows;
+           if (kv_reload || kv_got < need) {
+             unsigned long long p;
+             int got;
+@@ -533,7 +530,7 @@
+       if (kv_tile_mode == 4) {
+         const int start = nb * static_cast<int>(get<1>(TileShape_MNK{}));
+         if (start < kv_hist_len) {
+-          const int need = (kv_hist_len - (full_history_gate ? 0 : start) + kv_tile_rows - 1) / kv_tile_rows;
++          const int need = (kv_hist_len - start + kv_tile_rows - 1) / kv_tile_rows;
+           if (kv_reload || kv_got < need) {
+             unsigned long long p;
+             int got;
+@@ -553,7 +550,7 @@
+       if (kv_tile_mode == 3) {
+         const int start = nb * static_cast<int>(get<1>(TileShape_MNK{}));
+         if (start < kv_hist_len) {
+-          const int need = (kv_hist_len - (full_history_gate ? 0 : start) + kv_tile_rows - 1) / kv_tile_rows;
++          const int need = (kv_hist_len - start + kv_tile_rows - 1) / kv_tile_rows;
+           if (kv_reload || kv_got < need) {
+             int got;
+             int spins = 0;

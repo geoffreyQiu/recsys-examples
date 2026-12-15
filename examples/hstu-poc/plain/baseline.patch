@@ -1,0 +1,1052 @@
+--- a/attn/hstu_hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp
++++ b/attn/hstu_hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp
+@@ -495,9 +495,11 @@
+     // this tile's history rows have landed. The history is transferred from its end backwards (the loop below
+     // consumes key blocks last-to-first): *kv_ready = number of chunks landed for this layer (every user),
+     // 0x7fffffff once the layer is complete. Blocks past the history (the candidates' own rows) need no wait.
+-    const int kv_tile_mode = mainloop_params.kv_wait_mode & 0x7f;
+-    const int kv_tile_rows = (mainloop_params.kv_wait_mode >> 8) & 0xffff;
+-    const int kv_nqp = (mainloop_params.kv_wait_mode >> 24) & 0xf;   // mode 6: queue pairs
++    const int kv_tile_mode = mainloop_params.kv_wait_mode & 0x3f;
++    // Experiment bit 6 gates the first historical read on the final progress step.
++    // Packetization, producer, progress word, graph and candidate-only work are identical.
++    const bool full_history_gate = (mainloop_params.kv_wait_mode & 0x40) != 0;
++    const int kv_tile_rows = mainloop_params.kv_wait_mode >> 8;
+     const int kv_hist_len = Is_target ? seqlen_traits_k.actual_seq_len_h : seqlen_traits_k.actual_seq_len;
+     // kv_got: the progress this thread last observed (with acquire + proxy fence); a tile it already covers needs
+     // neither a new load nor a fence (env HPOC-side switch: kv_wait_mode bit 7 = always reload, the old behaviour)
+@@ -506,61 +508,12 @@
+     // mode 4 (CPU verbs, direct): *kv_ready is the worker's 64-bit progress word (seq << 32 | steps) in host-mapped
+     // memory, read over PCIe with system-scope acquire; no relay kernel, no per-request reset
+     // mode 5 (raw GDAKI, post kernel outside the graph): the same 64-bit seq-tagged word in device memory (gpu scope)
+-    // Mode 7: a replay describes consecutive FIFO ring slots and request tags.
+-    // Its 64-bit descriptor is written on the compute stream before graph launch.
+-    const uint64_t batch_desc = kv_tile_mode == 7
+-        ? *reinterpret_cast<const uint64_t*>(mainloop_params.kv_seq) : 0;
+-    const uint32_t kv_want = kv_tile_mode == 7 ? static_cast<uint32_t>(batch_desc) + bidb
+-        : (kv_tile_mode == 4 || kv_tile_mode == 5) ? *mainloop_params.kv_seq : 0u;
+-    const int slot_stride = (mainloop_params.kv_wait_mode >> 24) & 0x7f;
+-    const int progress_offset = kv_tile_mode == 7 ? ((batch_desc >> 32) + bidb) * slot_stride : 0;
++    const uint32_t kv_want = (kv_tile_mode == 4 || kv_tile_mode == 5) ? *mainloop_params.kv_seq : 0u;
+     auto tile_wait = [&](int nb) {
+-      // mode 6 (raw GDAKI single stream, no publisher): the producer checks the NIC's completion entries itself.
+-      // kv_ready: this layer's watch words [steps][nqp] (uint64, written by the request's post kernel, which completed
+-      // before the forward's second kernel started): word = (address of a CQE's op_own byte) << 1 | the owner bit of its
+-      // lap, for the last read of steps <= k on QP q (0 = none). Steps < s have landed when every QP's watched op_own
+-      // byte carries that owner bit (a QP's completions arrive in order). Two round trips per check: the words of all
+-      // QPs, then their op_own bytes. The first check of a work tile covers the user's whole history. Up to 4 QPs.
+-      if (kv_tile_mode == 6) {
+-        const int start = nb * static_cast<int>(get<1>(TileShape_MNK{}));
+-        if (start < kv_hist_len) {
+-          const int need = (kv_hist_len - start + kv_tile_rows - 1) / kv_tile_rows;
+-          if (kv_reload || kv_got < need) {
+-            const unsigned long long* wk = reinterpret_cast<const unsigned long long*>(mainloop_params.kv_ready);
+-            auto steps_done = [&](int s) {
+-              const unsigned long long* r = wk + (long long)(s - 1) * kv_nqp;
+-              const unsigned long long a0 = r[0];
+-              const unsigned long long a1 = kv_nqp > 1 ? r[1] : 0ull;
+-              const unsigned long long a2 = kv_nqp > 2 ? r[2] : 0ull;
+-              const unsigned long long a3 = kv_nqp > 3 ? r[3] : 0ull;
+-              unsigned short o0 = 0, o1 = 0, o2 = 0, o3 = 0;
+-              if (a0) asm volatile("ld.relaxed.sys.global.L1::no_allocate.b8 %0, [%1];" : "=h"(o0) : "l"(a0 >> 1));
+-              if (a1) asm volatile("ld.relaxed.sys.global.L1::no_allocate.b8 %0, [%1];" : "=h"(o1) : "l"(a1 >> 1));
+-              if (a2) asm volatile("ld.relaxed.sys.global.L1::no_allocate.b8 %0, [%1];" : "=h"(o2) : "l"(a2 >> 1));
+-              if (a3) asm volatile("ld.relaxed.sys.global.L1::no_allocate.b8 %0, [%1];" : "=h"(o3) : "l"(a3 >> 1));
+-              return (!a0 || ((o0 ^ (unsigned)a0) & 1u) == 0u) && (!a1 || ((o1 ^ (unsigned)a1) & 1u) == 0u) &&
+-                     (!a2 || ((o2 ^ (unsigned)a2) & 1u) == 0u) && (!a3 || ((o3 ^ (unsigned)a3) & 1u) == 0u);
+-            };
+-            const int all = (kv_hist_len + kv_tile_rows - 1) / kv_tile_rows;
+-            int spins = 0;
+-            if (!kv_reload && kv_got == 0 && steps_done(all)) {
+-              kv_got = all;   // the user's whole history has landed: no more checks in this work tile
+-            } else {
+-              do {
+-                ++spins;
+-              } while (!steps_done(need));
+-              kv_got = need;
+-            }
+-            asm volatile("fence.acquire.sys;" ::: "memory");   // the NIC's data before the loads that follow
+-            asm volatile("fence.proxy.async.global;" ::: "memory");
+-            if (spins > 1) hpoc_trace_wait(mainloop_params.kv_trace);
+-          }
+-        }
+-      }
+       if (kv_tile_mode == 5) {
+         const int start = nb * static_cast<int>(get<1>(TileShape_MNK{}));
+         if (start < kv_hist_len) {
+-          const int need = (kv_hist_len - start + kv_tile_rows - 1) / kv_tile_rows;
++          const int need = (kv_hist_len - (full_history_gate ? 0 : start) + kv_tile_rows - 1) / kv_tile_rows;
+           if (kv_reload || kv_got < need) {
+             unsigned long long p;
+             int got;
+@@ -577,17 +530,17 @@
+           }
+         }
+       }
+-      if (kv_tile_mode == 4 || kv_tile_mode == 7) {
++      if (kv_tile_mode == 4) {
+         const int start = nb * static_cast<int>(get<1>(TileShape_MNK{}));
+         if (start < kv_hist_len) {
+-          const int need = (kv_hist_len - start + kv_tile_rows - 1) / kv_tile_rows;
++          const int need = (kv_hist_len - (full_history_gate ? 0 : start) + kv_tile_rows - 1) / kv_tile_rows;
+           if (kv_reload || kv_got < need) {
+             unsigned long long p;
+             int got;
+             int spins = 0;
+             do {
+               asm volatile("ld.acquire.sys.global.u64 %0, [%1];" : "=l"(p)
+-                           : "l"(reinterpret_cast<const unsigned long long*>(mainloop_params.kv_ready) + progress_offset) : "memory");
++                           : "l"(reinterpret_cast<const unsigned long long*>(mainloop_params.kv_ready)) : "memory");
+               got = (uint32_t)(p >> 32) == kv_want ? (int)(p & 0xffffffffull) : 0;
+               ++spins;
+             } while (got < need);
+@@ -600,7 +553,7 @@
+       if (kv_tile_mode == 3) {
+         const int start = nb * static_cast<int>(get<1>(TileShape_MNK{}));
+         if (start < kv_hist_len) {
+-          const int need = (kv_hist_len - start + kv_tile_rows - 1) / kv_tile_rows;
++          const int need = (kv_hist_len - (full_history_gate ? 0 : start) + kv_tile_rows - 1) / kv_tile_rows;
+           if (kv_reload || kv_got < need) {
+             int got;
+             int spins = 0;
+--- a/bench/grid.py
++++ b/bench/grid.py
+@@ -104,12 +104,9 @@
+     torch.cuda.synchronize()
+     if v is not None:
+         v.wait_idle()
+-    keep = bool(getattr(src, "keep_graph", False))   # raw GDAKI single stream: programmatic edge added after capture
+-    g = torch.cuda.CUDAGraph(keep_graph=keep)
++    g = torch.cuda.CUDAGraph()
+     with torch.cuda.graph(g):
+         fwd()
+-    if keep:
+-        src.graph_fixup(g)
+     if src is not None:
+         src.eager = False
+         if hasattr(src, "capture_post"):         # re-capture with the trace buffer
+@@ -161,6 +158,7 @@
+             r["cpu"] = dict(post0=rel(tr[0]), post1=rel(tr[1]), pick=rel(tr[2]), cqe0=rel(tr[3]), end=rel(tr[4]),
+                             post2=rel(tr[5]),
+                             ev=[[int(tr[7 + 3 * k]), int(tr[8 + 3 * k]), rel(tr[9 + 3 * k])] for k in range(n)])
++        r["dispatch"] = [gt(x) for x in model.attn_dispatch.tolist()]
+         out.append(r)
+     tracer[0] = None
+     model.attn_trace = None
+@@ -172,7 +170,7 @@
+     return out, dict(offset_ns=off, cal_spread_ns=int(np.percentile(d, 50) - off), cal_n=int(len(d)))
+ 
+ 
+-def run_cell(model, cfg, mode, hist, cand, args, extra_sources, *, record_host_samples=False):
++def run_cell(model, cfg, mode, hist, cand, args, extra_sources):
+     dev = torch.device("cuda")
+     B = len(hist)
+     src = None
+@@ -207,18 +205,11 @@
+         items = torch.randint(0, cfg.n_items, (b.total_q,), device=dev)
+         flops = cfg.layers * (linear_flops(b.total_q, cfg) + attn_flops(b, cfg, recompute=False))
+ 
+-        # raw GDAKI single stream: the post kernel stays the graph's first node in the traced copy too (as in the plain
+-        # graph); the tracer's reset and start stamp follow the PDL bridge
+-        post_first = getattr(src, "_ss", False)
+-
+         def fwd():
+             T = tracer[0]
+-            if post_first:
+-                src.start()
+             if T is not None:
+                 T.begin(src)
+-            if not post_first:
+-                src.start()
++            src.start()
+             x = model.embed(items, None, b.pos_q)
+             y = model.forward_cached(x, b, src.kv, before_attn=src.before_attn, attn_fn=getattr(src, "attn_fn", None))
+             src.end()
+@@ -244,12 +235,9 @@
+                 fwd()
+         g = _Eager()
+     else:
+-        keep = bool(getattr(src, "keep_graph", False))   # raw GDAKI single stream: programmatic edge after capture
+-        g = torch.cuda.CUDAGraph(keep_graph=keep)
++        g = torch.cuda.CUDAGraph()
+         with torch.cuda.graph(g):
+             fwd()
+-        if keep:
+-            src.graph_fixup(g)
+         if src is not None:
+             src.eager = False                    # graph replays from now on (split posting allowed)
+             if hasattr(src, "capture_post"):
+@@ -303,14 +291,25 @@
+         gbs=moved / (ms.mean() / 1e3) / 1e9, bytes=moved, cpu_ms_per_req=cpu_s / n * 1e3, isolated=bool(args.isolated),
+     )
+     if host is not None:
++        res["host_samples_ms"] = host.tolist()
+         res.update(clock="host", host_mean_ms=float(host.mean()), host_p50_ms=float(np.percentile(host, 50)),
+                    host_p99_ms=float(np.percentile(host, 99)), host_min_ms=float(host.min()),
+                    host_std_ms=float(host.std(ddof=1)) if n > 1 else 0.0)
+-    if record_host_samples and host is not None:
+-        res.update(host_samples_ms=host.tolist(), publication_rows=getattr(src, "tile_rows", 0))
+     if bad is not None:
+         res["check_bad_words"] = bad
+     res["eta"] = res["tflops"] / PEAK_TFLOPS
++    # Outside the latency measurement: compare every candidate output for the same user set.
++    import hashlib
++    pre(8000)
++    g.replay()
++    post(8000)
++    torch.cuda.synchronize()
++    scores = model.probe_output.detach().contiguous()
++    assert torch.isfinite(scores).all().item()
++    res["score_sha256"] = hashlib.sha256(scores.view(torch.uint8).cpu().numpy().tobytes()).hexdigest()
++    res["score_count"] = scores.numel()
++    if getattr(args, "verify_banks", False):
++        res["reference_digests"] = args.verify_banks(g, pre, post, src, model, items, b, scores)
+     if getattr(args, "timeline", 0):
+         del g
+         g = None
+@@ -346,18 +345,17 @@
+                     "with a traced copy of the graph (written to <out>.timeline.rank<r>.jsonl)")
+ 
+ 
+-def main(argv=None, *, run=None):
++def main():
+     ap = argparse.ArgumentParser()
+     add_args(ap)
+-    a = ap.parse_args(argv)
++    a = ap.parse_args()
+     a.ext, a.seed = None, 0
+     rank, world, local = hd.init() if a.sync else (int(os.environ.get("SLURM_PROCID", 0)),
+                                                    int(os.environ.get("SLURM_NTASKS", 1)),
+                                                    int(os.environ.get("SLURM_LOCALID", 0))
+                                                    + int(os.environ.get("HPOC_LOCAL_OFFSET", 0)))
+     torch.cuda.set_device(local)
+-    runner = run or run_grid
+-    runner(a, rank, world, {})
++    run_grid(a, rank, world, {})
+ 
+ 
+ def run_grid(a, rank, world, extra, gpus=None):
+--- a/bench/p2.py
++++ b/bench/p2.py
+@@ -28,7 +28,7 @@
+         E.fill_pattern_host(buf[off:off + n], 0, 0, off // 8, seed)
+ 
+ 
+-def main(argv=None, *, run=None):
++def main():
+     ap = argparse.ArgumentParser()
+     grid.add_args(ap)
+     ap.add_argument("--transport", required=True, choices=["gin", "verbs", "raw"])
+@@ -50,7 +50,7 @@
+     ap.add_argument("--spin", action="store_true", help="CPU verbs: the worker busy-polls for requests")
+     ap.add_argument("--inline-post", action="store_true", help="CPU verbs: post from the request thread when idle")
+     ap.add_argument("--tuned", action="store_true", help="every latency option above that applies to the transport")
+-    a = ap.parse_args(argv)
++    a = ap.parse_args()
+     if a.tuned:
+         a.zc = a.side_post = a.adapt_ctx = a.spin = a.inline_post = True
+     rank, world, local = hd.init()
+@@ -106,8 +106,7 @@
+               f"{time.time() - t0:.0f} s: {n} inference + {n} store ranks, pool {a.pool_gb} GB/rank{extra}", flush=True)
+     if infer:
+         hd.GROUP = infer_group
+-        runner = run or grid.run_grid
+-        runner(a, rank, n, {a.label or a.transport: make, "local_buf": tr.local()}, gpus=n)
++        grid.run_grid(a, rank, n, {a.label or a.transport: make, "local_buf": tr.local()}, gpus=n)
+         hd.GROUP = None
+     hd.barrier()
+     tr.destroy()
+--- a/csrc/bindings.cpp
++++ b/csrc/bindings.cpp
+@@ -3,7 +3,6 @@
+ #include <torch/extension.h>
+ 
+ #include <optional>
+-#include <vector>
+ 
+ #include "gin_kv.h"
+ #include "kvutil.h"
+@@ -211,14 +210,14 @@
+       .def("progress_gdr_ptr", &VerbsKV::progress_gdr_device_ptr)
+       .def("post_reads_tiled",
+            [](VerbsKV& v, torch::Tensor segs, torch::Tensor layer_ptr, uint32_t seq, int64_t tile_bytes,
+-              int first_layers, int progress_slot) {
++              int first_layers) {
+              TORCH_CHECK(!segs.is_cuda() && segs.scalar_type() == torch::kInt64 && segs.is_contiguous(), "segs cpu int64");
+              TORCH_CHECK(!layer_ptr.is_cuda() && layer_ptr.scalar_type() == torch::kInt32, "layer_ptr cpu int32");
+              TORCH_CHECK(tile_bytes > 0, "tile_bytes > 0");
+              v.post_reads_tiled(segs.data_ptr<int64_t>(), layer_ptr.data_ptr<int>(), (int)layer_ptr.numel() - 1, seq,
+-                                tile_bytes, first_layers, progress_slot);
+-           },
+-           py::arg("segs"), py::arg("layer_ptr"), py::arg("seq"), py::arg("tile_bytes"), py::arg("first_layers") = 0, py::arg("progress_slot") = 0)
++                                tile_bytes, first_layers);
++           },
++           py::arg("segs"), py::arg("layer_ptr"), py::arg("seq"), py::arg("tile_bytes"), py::arg("first_layers") = 0)
+       .def("post_rest", &VerbsKV::post_rest)
+       .def("set_inline_post", &VerbsKV::set_inline_post)
+       .def("set_trace", &VerbsKV::set_trace)
+@@ -264,7 +263,7 @@
+            [](RawGdaki& r, torch::Tensor segs, torch::Tensor layer_ptr, torch::Tensor tickets, int max_steps,
+               int64_t tile_bytes, torch::Tensor tsteps, std::optional<torch::Tensor> var, int64_t var_stride,
+               std::optional<torch::Tensor> trace, int version, std::optional<torch::Tensor> prog, int64_t seq,
+-              std::optional<torch::Tensor> seq_dev, int64_t slow_ns, int pub_ns, int64_t var_ptr) {
++              std::optional<torch::Tensor> seq_dev) {
+              need_cuda(segs, "segs");
+              need_cuda(layer_ptr, "layer_ptr");
+              need_cuda(tickets, "tickets");
+@@ -272,91 +271,16 @@
+              const int64_t nl = layer_ptr.numel() - 1;
+              TORCH_CHECK(tickets.numel() >= (int64_t)r.nqp() * nl * max_steps, "tickets too small");
+              TORCH_CHECK(max_steps >= 1 && tile_bytes > 0, "bad tiled arguments");
+-             // var_ptr: a device address of the table index (enable_gdr_index) instead of a pinned host word
+-             const int* vp = var_ptr ? (const int*)var_ptr : host_index_ptr(var);
+              r.post_gets_tiled((const Seg*)segs.data_ptr(), layer_ptr.data_ptr<int>(), (int)nl, (uint64_t*)tickets.data_ptr(),
+-                               max_steps, tile_bytes, (int*)tsteps.data_ptr(), cur(), vp, var_stride,
++                               max_steps, tile_bytes, (int*)tsteps.data_ptr(), cur(), host_index_ptr(var), var_stride,
+                                ptr_or_null<unsigned long long>(trace), version, ptr_or_null<uint64_t>(prog), (uint64_t)seq,
+-                               ptr_or_null<uint32_t>(seq_dev), slow_ns, pub_ns);
++                               ptr_or_null<uint32_t>(seq_dev));
+            },
+            py::arg("segs"), py::arg("layer_ptr"), py::arg("tickets"), py::arg("max_steps"), py::arg("tile_bytes"),
+            py::arg("tsteps"), py::arg("var") = py::none(), py::arg("var_stride") = 0, py::arg("trace") = py::none(),
+-           py::arg("version") = 1, py::arg("prog") = py::none(), py::arg("seq") = 0, py::arg("seq_dev") = py::none(),
+-           py::arg("slow_ns") = 0, py::arg("pub_ns") = 0, py::arg("var_ptr") = 0)
+-      .def("post_plan",
+-           [](RawGdaki& r, torch::Tensor desc, torch::Tensor woff, torch::Tensor tot, torch::Tensor watch,
+-              std::optional<torch::Tensor> var, int64_t var_ptr, std::optional<torch::Tensor> trace, int64_t slow_ns) {
+-             need_cuda(desc, "desc");
+-             need_cuda(woff, "woff");
+-             need_cuda(tot, "tot");
+-             need_cuda(watch, "watch");
+-             TORCH_CHECK(desc.dim() == 4 && desc.size(1) == r.nqp() && desc.size(3) == 3 &&
+-                         desc.scalar_type() == torch::kInt64 && desc.is_contiguous(), "desc: int64 [sets][nqp][rmax][3]");
+-             TORCH_CHECK(woff.dim() == 2 && woff.size(0) == desc.size(0) && woff.scalar_type() == torch::kInt32 &&
+-                         woff.is_contiguous(), "woff: int32 [sets][nwords]");
+-             TORCH_CHECK(tot.dim() == 2 && tot.size(0) == desc.size(0) && tot.size(1) == r.nqp() &&
+-                         tot.scalar_type() == torch::kInt32, "tot: int32 [sets][nqp]");
+-             TORCH_CHECK(watch.numel() >= woff.size(1) && watch.scalar_type() == torch::kInt64, "watch: int64 [nwords]");
+-             const int* vp = var_ptr ? (const int*)var_ptr : host_index_ptr(var);
+-             r.post_plan((const int64_t*)desc.data_ptr(), (int)desc.size(2), woff.data_ptr<int>(), (int)woff.size(1),
+-                         tot.data_ptr<int>(), (uint64_t*)watch.data_ptr(), vp, ptr_or_null<unsigned long long>(trace),
+-                         slow_ns, cur());
+-           },
+-           py::arg("desc"), py::arg("woff"), py::arg("tot"), py::arg("watch"), py::arg("var") = py::none(),
+-           py::arg("var_ptr") = 0, py::arg("trace") = py::none(), py::arg("slow_ns") = 0)
+-      .def("enable_gdr_index", &RawGdaki::enable_gdr_index)
+-      .def("set_index", &RawGdaki::set_index)
++           py::arg("version") = 1, py::arg("prog") = py::none(), py::arg("seq") = 0, py::arg("seq_dev") = py::none())
+       .def("destroy", &RawGdaki::destroy);
+   m.def("seq_inc", [](torch::Tensor seq) { seq_inc_gpu((uint32_t*)seq.data_ptr(), cur()); });
+-  // raw GDAKI single stream (HPOC_RAW_PRELAUNCH=3), after capture and before instantiation (CUDAGraph(keep_graph=True)):
+-  // the edge from the post kernel to the kernel after it becomes a programmatic edge (from the post kernel's
+-  // programmatic port), so that kernel may start once the post kernel triggers (on entry). Setting the edge during the
+-  // capture instead makes PyTorch's own capture queries fail (cudaErrorLossyQuery). Returns the number of edges changed.
+-  m.def("graph_programmatic_after_post", [](int64_t graph_ptr) {
+-    const cudaGraph_t g = (cudaGraph_t)graph_ptr;
+-    const void* target = raw_post_plan_kernel_ptr();
+-    auto ok = [](cudaError_t e, const char* what) {
+-      TORCH_CHECK(e == cudaSuccess, "graph_programmatic_after_post: ", what, ": ", cudaGetErrorString(e));
+-    };
+-    size_t n = 0;
+-    ok(cudaGraphGetNodes(g, nullptr, &n), "cudaGraphGetNodes");
+-    std::vector<cudaGraphNode_t> nodes(n);
+-    ok(cudaGraphGetNodes(g, nodes.data(), &n), "cudaGraphGetNodes");
+-    int changed = 0;
+-    for (cudaGraphNode_t node : nodes) {
+-      cudaGraphNodeType ty;
+-      if (cudaGraphNodeGetType(node, &ty) != cudaSuccess || ty != cudaGraphNodeTypeKernel) continue;
+-      cudaKernelNodeParams p{};
+-      if (cudaGraphKernelNodeGetParams(node, &p) != cudaSuccess) {   // e.g. driver-API kernels: not ours
+-        cudaGetLastError();
+-        continue;
+-      }
+-      if (p.func != target) continue;
+-      size_t m = 0;
+-      ok(cudaGraphNodeGetDependentNodes(node, nullptr, nullptr, &m), "cudaGraphNodeGetDependentNodes");
+-      std::vector<cudaGraphNode_t> outs(m);
+-      std::vector<cudaGraphEdgeData> eds(m);
+-      ok(cudaGraphNodeGetDependentNodes(node, outs.data(), eds.data(), &m), "cudaGraphNodeGetDependentNodes");
+-      for (size_t k = 0; k < m; ++k) {
+-        cudaGraphNodeType t2;
+-        ok(cudaGraphNodeGetType(outs[k], &t2), "cudaGraphNodeGetType");
+-        TORCH_CHECK(t2 == cudaGraphNodeTypeKernel, "graph_programmatic_after_post: the node after the post kernel is "
+-                    "not a kernel (type ", (int)t2, ")");
+-        ok(cudaGraphRemoveDependencies(g, &node, &outs[k], &eds[k], 1), "cudaGraphRemoveDependencies");
+-        cudaGraphEdgeData d = {};
+-        d.type = cudaGraphDependencyTypeProgrammatic;
+-        d.from_port = cudaGraphKernelNodePortProgrammatic;
+-        ok(cudaGraphAddDependencies(g, &node, &outs[k], &d, 1), "cudaGraphAddDependencies");
+-        ++changed;
+-      }
+-    }
+-    return changed;
+-  });
+-  // the same increment launched with programmatic stream serialization (raw GDAKI single stream: the bridge)
+-  m.def("seq_inc_pdl", [](torch::Tensor seq) {
+-    const cudaError_t e = seq_inc_pdl_gpu((uint32_t*)seq.data_ptr(), cur());
+-    TORCH_CHECK(e == cudaSuccess, "seq_inc_pdl: ", cudaGetErrorString(e));
+-  });
+   m.def("trace_words", []() { return trace_words(); });
+   // launch an instantiated CUDA graph (torch.cuda.CUDAGraph.raw_cuda_graph_exec()) on a stream, without Python's stream
+   // context (raw GDAKI v3: the post graph right before the request graph)
+--- a/csrc/kvutil.cu
++++ b/csrc/kvutil.cu
+@@ -99,22 +99,6 @@
+   if (stamp) stamp[layer] = gtimer();
+ }
+ void seq_inc_gpu(uint32_t* seq, cudaStream_t s) { seq_inc_kernel<<<1, 1, 0, s>>>(seq); }
+-// the same kernel launched with programmatic stream serialization: it may start as soon as the previous kernel in the
+-// stream triggers (raw GDAKI single stream: the bridge after the post kernel; it never executes griddepcontrol.wait,
+-// so it can finish while the post kernel still runs)
+-cudaError_t seq_inc_pdl_gpu(uint32_t* seq, cudaStream_t s) {
+-  cudaLaunchAttribute at[1];
+-  at[0].id = cudaLaunchAttributeProgrammaticStreamSerialization;
+-  at[0].val.programmaticStreamSerializationAllowed = 1;
+-  cudaLaunchConfig_t cfg = {};
+-  cfg.gridDim = dim3(1, 1, 1);
+-  cfg.blockDim = dim3(1, 1, 1);
+-  cfg.dynamicSmemBytes = 0;
+-  cfg.stream = s;
+-  cfg.attrs = at;
+-  cfg.numAttrs = 1;
+-  return cudaLaunchKernelEx(&cfg, seq_inc_kernel, seq);
+-}
+ // P4 fused, CPU verbs: relay the CPU's host-mapped per-layer flags into device ready words (one thread polls PCIe,
+ // the attention CTAs spin on L2)
+ __device__ __forceinline__ void trace_event(unsigned long long* tr, int& n, int l, long long v) {
+--- a/csrc/kvutil.h
++++ b/csrc/kvutil.h
+@@ -37,7 +37,6 @@
+ // Request sequence numbers for CPU-posted transports inside CUDA graphs: the graph's first kernel does
+ // (*seq)++, and the per-layer wait spins until flags[layer] >= *seq (the CPU stores seq into flags[layer]).
+ void seq_inc_gpu(uint32_t* seq, cudaStream_t s);
+-cudaError_t seq_inc_pdl_gpu(uint32_t* seq, cudaStream_t s);   // launched with programmatic stream serialization
+ void relay_flags_gpu(const volatile uint32_t* host_flags, int n_layers, const uint32_t* seq, uint32_t* ready,
+                      cudaStream_t s, unsigned long long* trace = nullptr);   // P4 fused, CPU verbs
+ // flags[layer] = *seq, after a system-scope fence (host-mapped flags read by a CPU thread)
+--- a/csrc/raw_gdaki.cu
++++ b/csrc/raw_gdaki.cu
+@@ -2,12 +2,8 @@
+ // high-level DOCA GPUNetIO API, RTR/RTS through doca_verbs); device code calls doca_gpu_dev_verbs_get/wait.
+ #include "raw_gdaki.h"
+ 
+-#include <cuda.h>
+-#include <gdrapi.h>
+-#include <immintrin.h>
+ #include <infiniband/verbs.h>
+ 
+-#include <algorithm>
+ #include <cstring>
+ #include <sstream>
+ #include <stdexcept>
+@@ -51,14 +47,6 @@
+   doca_gpu_dev_verbs_qp** d_qps = nullptr;
+   uint64_t raddr = 0;
+   uint32_t rkey = 0;
+-  // enable_gdr_index(): the request's table index in GPU memory, stored by the host through a GDRCopy mapping, so the
+-  // post kernel reads it locally instead of over PCIe from pinned host memory
+-  gdr_t gdr = nullptr;
+-  gdr_mh_t gdr_mh{};
+-  void* gdr_raw = nullptr;
+-  void* gdr_map = nullptr;
+-  volatile int* idx_host = nullptr;   // CPU view (write only)
+-  int* idx_dev = nullptr;             // device address
+ };
+ 
+ __device__ __forceinline__ uint64_t gtime() {
+@@ -263,18 +251,6 @@
+     asm volatile("st.release.gpu.global.s32 [%0], %1;" ::"l"(tsteps + l), "r"(v) : "memory");
+ }
+ 
+-// wait for the completion of WQE `ticket` on qp: DOCA's blocking poll, or (pub_ns > 0) DOCA's single non-blocking
+-// check of that CQE with a __nanosleep(pub_ns) between checks (fewer polls while the forward runs beside it)
+-__device__ __forceinline__ void raw_wait_ticket(doca_gpu_dev_verbs_qp* qp, doca_gpu_dev_verbs_ticket_t ticket,
+-                                                int pub_ns) {
+-  if (pub_ns <= 0) {
+-    doca_gpu_dev_verbs_wait<RAW_EXCL>(qp, ticket);
+-    return;
+-  }
+-  while (doca_gpu_dev_verbs_poll_one_cq_at<RAW_EXCL, DOCA_GPUNETIO_VERBS_QP_SQ>(qp, ticket) == EBUSY)
+-    __nanosleep(pub_ns);
+-}
+-
+ // One tiled request, v2 (see raw_post_tiled2_kernel): warps 0..nqp-1 post, warp nqp publishes. s_posted: shared,
+ // zeroed by the caller before a __syncthreads.
+ __device__ __forceinline__ void raw_tiled_request(doca_gpu_dev_verbs_qp** qps, int nqp, const Seg* segs, const int* lp,
+@@ -282,7 +258,7 @@
+                                                   uint32_t rkey_be, uint64_t lbase, uint32_t lkey_be,
+                                                   unsigned long long* tickets, int* s_posted, int* tsteps,
+                                                   unsigned long long* prog, unsigned long long seq,
+-                                                  unsigned long long* tr, int pub_ns = 0) {
++                                                  unsigned long long* tr) {
+   const int w = threadIdx.x / 32, lane = threadIdx.x % 32;
+   if (w < nqp) {
+     doca_gpu_dev_verbs_qp* qp = qps[w];
+@@ -366,7 +342,7 @@
+         const unsigned long long t = tickets[((long long)l * max_steps + k) * nqp + q];
+         if (t) {
+           any = true;
+-          raw_wait_ticket(qps[q], (doca_gpu_dev_verbs_ticket_t)(t - 1), pub_ns);
++          doca_gpu_dev_verbs_wait<RAW_EXCL>(qps[q], (doca_gpu_dev_verbs_ticket_t)(t - 1));
+         }
+       }
+       if (!any) break;
+@@ -400,144 +376,6 @@
+   raw_tiled_request(qps, nqp, segs + s_off, lp, n_layers, max_steps, tb, rbase, rkey_be, lbase, lkey_be, tickets,
+                     s_posted, tsteps, prog, s_seq, tr);
+ }
+-
+-// Per-tile waits, single stream (HPOC_RAW_PRELAUNCH=2): the v2 request (posting warps + publisher warp) as the first
+-// node of the request graph. Thread 0 triggers the programmatic dependent launch on entry, so the next kernel in the
+-// stream, a 1-thread bridge launched with programmatic stream serialization (seq_inc_pdl), can start at once; the
+-// forward's kernels depend on the bridge only (captured graph: post -programmatic-> bridge -> embedding -> ...).
+-// Measured on H100 (CUDA 13.3): the embedding still starts only once this kernel has completed (a kernel does not
+-// overlap the kernel two launches back), so the forward waits for the whole transfer; raw_post_plan_kernel (level 3,
+-// RawGdaki::post_plan) is the form that keeps the forward running. It bumps its own request counter (seq_ctr; no seq_inc node in
+-// front of it) and tags the progress words with it. slow_ns > 0 (slow-producer check): thread 0 spins after the trigger,
+-// before anything is posted, so the forward runs ahead and its attention has to wait.
+-__global__ void raw_post_tiled3_kernel(doca_gpu_dev_verbs_qp** qps, int nqp, const Seg* segs, const int* lp,
+-                                       int n_layers, int max_steps, long long tb, uint64_t rbase, uint32_t rkey_be,
+-                                       uint64_t lbase, uint32_t lkey_be, unsigned long long* tickets,
+-                                       const volatile int* var, long long var_stride, unsigned long long* tr,
+-                                       unsigned long long* prog, uint32_t* seq_ctr, long long slow_ns, int pub_ns) {
+-  if (threadIdx.x == 0) asm volatile("griddepcontrol.launch_dependents;" ::: "memory");
+-  __shared__ long long s_off;
+-  __shared__ unsigned long long s_seq;
+-  __shared__ int s_posted[64];
+-  if (tr && threadIdx.x == 0) tr[1] = gtime();
+-  if (threadIdx.x < 64) s_posted[threadIdx.x] = 0;
+-  if (threadIdx.x == 0) {
+-    if (slow_ns > 0) {
+-      const uint64_t t0 = gtime();
+-      while (gtime() - t0 < (uint64_t)slow_ns) {
+-      }
+-    }
+-    s_off = var ? (long long)(*var) * var_stride : 0;
+-    const uint32_t s = *seq_ctr + 1u;   // one post kernel per request, requests in stream order
+-    *seq_ctr = s;
+-    s_seq = s;
+-  }
+-  __syncthreads();
+-  raw_tiled_request(qps, nqp, segs + s_off, lp, n_layers, max_steps, tb, rbase, rkey_be, lbase, lkey_be, tickets,
+-                    s_posted, nullptr, prog, s_seq, tr, pub_ns);
+-}
+-
+-// Per-tile waits, single stream, with a posting plan (HPOC_RAW_PRELAUNCH=3, the post kernel of the level): the plan of
+-// each user set is built at setup (RawGdakiSource._sf_plan): per QP the reads in posting order (layer, step, segment)
+-// as {remote offset, local offset, bytes}, and per (layer, step, QP) the count c of that QP's reads in the request up to
+-// that step (0 = none of that layer yet). The kernel's only dependent loads are the user-set index, the plan and the
+-// QP's next WQE index (EXCLUSIVE: this kernel is the QP's only poster, so it reads sq_rsvd_index itself and stores the new
+-// one, as reserve_wq_slots would). Warps = nqp x wpq: warp (q = w % nqp, ww = w / nqp) writes reads ww*32+lane, ... of QP
+-// q; after a barrier (a warp barrier when wpq = 1), warp (q, 0) rings QP q once with a GPU-scope release (every warp's
+-// WQEs before the doorbell). Then
+-// the CQE watch words: watch[(l * max_steps + k) * nqp + q] = (op_own address of the CQE of WQE base_q + c - 1) << 1 |
+-// the owner bit of its lap; 0 when c = 0 (wait mode 6). Thread 0 triggers the programmatic dependent launch on entry
+-// (the forward's first kernel runs beside this kernel; its second kernel starts once this kernel has completed).
+-// The words carry no request tag: the attentions read them many launches after this kernel, which on H100 (CUDA 13.3)
+-// never start before it has completed (measured: no kernel starts before the kernel two launches back has completed);
+-// the graph API states only the programmatic edge. Stale words of the previous request would pass at once.
+-// Trace: tr[TRACE_DB + q] = QP q rung, tr[TRACE_DB + 16 + q] = watch words written.
+-__global__ void raw_post_plan_kernel(doca_gpu_dev_verbs_qp** qps, int nqp, const long long* desc, int rmax,
+-                                     const int* woff, int nwords, const int* tot, uint64_t rbase, uint32_t rkey_be,
+-                                     uint64_t lbase, uint32_t lkey_be, unsigned long long* watch,
+-                                     const volatile int* var, unsigned long long* tr, long long slow_ns, int wpq) {
+-  if (threadIdx.x == 0) asm volatile("griddepcontrol.launch_dependents;" ::: "memory");
+-  __shared__ int s_v;
+-  if (threadIdx.x == 0) {
+-    if (tr) {
+-      tr[0] = 0;   // no publisher events
+-      tr[1] = gtime();
+-    }
+-    if (slow_ns > 0) {   // slow-producer check: nothing is posted before slow_ns
+-      const uint64_t t0 = gtime();
+-      while (gtime() - t0 < (uint64_t)slow_ns) {
+-      }
+-    }
+-    s_v = var ? *var : 0;   // one read of the user set (pinned host memory: one PCIe read, not one per thread)
+-  }
+-  const int w = threadIdx.x / 32, lane = threadIdx.x % 32;
+-  const int q = w % nqp, ww = w / nqp;
+-  doca_gpu_dev_verbs_qp* qp = qps[q];
+-  const unsigned long long base = *(volatile unsigned long long*)&qp->sq_rsvd_index;   // before the barrier: overlaps
+-  __syncthreads();
+-  const int v = s_v;
+-  const int n = tot[v * nqp + q];
+-  const long long* d = desc + (long long)(v * nqp + q) * rmax * 3;
+-  const enum doca_gpu_dev_verbs_wqe_ctrl_flags flags =
+-      doca_gpu_dev_verbs_get_ctrl_flags<DOCA_GPUNETIO_VERBS_QP_SQ>(qp, DOCA_GPUNETIO_VERBS_GPU_CODE_OPT_DEFAULT);
+-  for (int r = ww * 32 + lane; r < n; r += 32 * wpq) {
+-    const long long ro = d[3 * r], lo = d[3 * r + 1], ln = d[3 * r + 2];
+-    const unsigned long long idx = base + (unsigned long long)r;
+-    struct doca_gpu_dev_verbs_wqe* wqe = doca_gpu_dev_verbs_get_wqe_ptr(qp, idx);
+-    doca_gpu_dev_verbs_wqe_prepare_read(qp, wqe, idx, flags, rbase + (uint64_t)ro, rkey_be, lbase + (uint64_t)lo, lkey_be,
+-                                        (size_t)ln);
+-  }
+-  if (wpq > 1)
+-    __syncthreads();   // every warp's WQEs of every QP are written
+-  else
+-    __syncwarp();      // one warp per QP: its own WQEs
+-  if (ww == 0 && lane == 0) {
+-    // every WQE before base has completed (the previous request's attention saw its completions): keep DOCA's software
+-    // CQ consumer index in step, so a DOCA poll (another level in the same process) keeps a valid window
+-    doca_gpu_dev_verbs_qp_get_cq_sq(qp)->cqe_ci = base;
+-  }
+-  if (ww == 0 && lane == 0 && n > 0) {
+-    qp->sq_rsvd_index = base + (unsigned long long)n;
+-    doca_gpu_dev_verbs_mark_wqes_ready<RAW_EXCL>(qp, base, base + (unsigned long long)n - 1ull);
+-    doca_gpu_dev_verbs_submit<RAW_EXCL, DOCA_GPUNETIO_VERBS_SYNC_SCOPE_GPU>(qp, base + (unsigned long long)n);
+-    if (tr && q < 8) tr[TRACE_DB + q] = gtime();
+-  }
+-  struct doca_gpu_dev_verbs_cq* cq = doca_gpu_dev_verbs_qp_get_cq_sq(qp);
+-  const unsigned long long cqe_addr = (unsigned long long)cq->cqe_daddr;
+-  const unsigned long long cqe_num = (unsigned long long)cq->cqe_num;
+-  const unsigned long long cqe_rsvd = cq->cqe_rsvd;
+-  const unsigned long long own_off = offsetof(struct doca_gpunetio_ib_mlx5_cqe64, op_own);
+-  const int* wo = woff + (long long)v * nwords;
+-  for (int e = ww * 32 + lane; e < nwords / nqp; e += 32 * wpq) {
+-    const int c = wo[e * nqp + q];
+-    unsigned long long word = 0;
+-    if (c > 0) {
+-      const unsigned long long ci = base + (unsigned long long)c - 1ull + cqe_rsvd;
+-      word = ((cqe_addr + (ci & (cqe_num - 1ull)) * 64ull + own_off) << 1) | ((ci & cqe_num) ? 1ull : 0ull);
+-    }
+-    watch[(long long)e * nqp + q] = word;
+-  }
+-  if (tr && ww == 0 && lane == 0 && q < 8) tr[TRACE_DB + 16 + q] = gtime();
+-}
+-
+-const void* raw_post_plan_kernel_ptr() { return (const void*)raw_post_plan_kernel; }
+-
+-void RawGdaki::post_plan(const int64_t* desc, int rmax, const int* woff, int nwords, const int* tot, uint64_t* watch,
+-                         const int* var, unsigned long long* trace, int64_t slow_ns, cudaStream_t s) {
+-  const int nq = (int)p_->qps.size();
+-  static int max_threads = 0;   // the kernel's own limit (registers), queried once
+-  if (!max_threads) {
+-    cudaFuncAttributes fa{};
+-    CUDA_OK2(cudaFuncGetAttributes(&fa, (const void*)raw_post_plan_kernel));
+-    max_threads = fa.maxThreadsPerBlock;
+-  }
+-  const int wpq = std::max(1, std::min((rmax + 31) / 32, max_threads / (32 * nq)));   // warps per QP
+-  raw_post_plan_kernel<<<1, 32 * nq * wpq, 0, s>>>(p_->d_qps, nq, (const long long*)desc, rmax, woff, nwords, tot,
+-                                                   p_->raddr, htobe32(p_->rkey), (uint64_t)p_->buf, htobe32(p_->mr->lkey),
+-                                                   (unsigned long long*)watch, var, trace, (long long)slow_ns, wpq);
+-  CUDA_OK2(cudaGetLastError());
+-}
+-
+ 
+ RawGdaki::RawGdaki(const std::string& dev, int64_t bytes, int nqp, int sq_depth) : p_(new RawImpl) {
+   int n = 0;
+@@ -683,18 +521,8 @@
+ void RawGdaki::post_gets_tiled(const Seg* segs, const int* layer_ptr, int n_layers, uint64_t* tickets, int max_steps,
+                                int64_t tile_bytes, int* tsteps, cudaStream_t s, const int* var, int64_t var_stride,
+                                unsigned long long* trace, int version, uint64_t* prog, uint64_t seq,
+-                               uint32_t* seq_ptr, int64_t slow_ns, int pub_ns) {
++                               const uint32_t* seq_ptr) {
+   const int nq = (int)p_->qps.size();
+-  if (version == 3) {   // single stream: PDL trigger on entry, own request counter (seq_ptr), sequence-tagged progress
+-    if (!prog || !seq_ptr) throw std::runtime_error("raw gdaki: post kernel v3 needs prog and its request counter");
+-    raw_post_tiled3_kernel<<<1, 32 * (nq + 1), 0, s>>>(p_->d_qps, nq, segs, layer_ptr, n_layers, max_steps,
+-                                                       (long long)tile_bytes, p_->raddr, htobe32(p_->rkey),
+-                                                       (uint64_t)p_->buf, htobe32(p_->mr->lkey),
+-                                                       (unsigned long long*)tickets, var, (long long)var_stride, trace,
+-                                                       (unsigned long long*)prog, seq_ptr, (long long)slow_ns, pub_ns);
+-    CUDA_OK2(cudaGetLastError());
+-    return;
+-  }
+   if (version == 2) {   // + one publisher warp; prog: sequence-tagged progress instead of tsteps
+     raw_post_tiled2_kernel<<<1, 32 * (nq + 1), 0, s>>>(p_->d_qps, nq, segs, layer_ptr, n_layers, max_steps,
+                                                        (long long)tile_bytes, p_->raddr, htobe32(p_->rkey),
+@@ -712,70 +540,9 @@
+   CUDA_OK2(cudaGetLastError());
+ }
+ 
+-int64_t RawGdaki::enable_gdr_index() {
+-  if (p_->idx_dev) return (int64_t)p_->idx_dev;
+-  gdr_t g = gdr_open();
+-  if (!g) throw std::runtime_error("raw gdaki: gdr_open failed (GDRCopy: is /dev/gdrdrv visible?)");
+-  const size_t page = 1 << 16;   // gdr_map needs a 64 KiB-aligned start; pin a 64 KiB multiple
+-  void* raw = nullptr;
+-  void* map = nullptr;
+-  bool pinned = false;
+-  gdr_mh_t mh{};
+-  auto fail = [&](const char* what) {
+-    if (map) gdr_unmap(g, mh, map, page);
+-    if (pinned) gdr_unpin_buffer(g, mh);
+-    gdr_close(g);
+-    if (raw) cudaFree(raw);
+-    throw std::runtime_error(std::string("raw gdaki: ") + what);
+-  };
+-  if (cudaMalloc(&raw, 2 * page) != cudaSuccess) fail("cudaMalloc of the index page failed");
+-  const CUdeviceptr d = ((CUdeviceptr)raw + page - 1) & ~(CUdeviceptr)(page - 1);
+-  unsigned one = 1;   // CUDA memory operations on the page synchronize with BAR1 accesses (GPUDirect RDMA guide)
+-  if (cuPointerSetAttribute(&one, CU_POINTER_ATTRIBUTE_SYNC_MEMOPS, d) != CUDA_SUCCESS)
+-    fail("cuPointerSetAttribute(SYNC_MEMOPS) failed");
+-  // zeroed on a private stream: a device-wide sync would also wait for kernels still running on other streams
+-  cudaStream_t zs = nullptr;
+-  const bool zeroed = cudaStreamCreateWithFlags(&zs, cudaStreamNonBlocking) == cudaSuccess &&
+-                      cudaMemsetAsync((void*)d, 0, page, zs) == cudaSuccess && cudaStreamSynchronize(zs) == cudaSuccess;
+-  if (zs) cudaStreamDestroy(zs);
+-  if (!zeroed) fail("zeroing the index page failed");
+-  if (gdr_pin_buffer(g, d, page, 0, 0, &mh) != 0) fail("gdr_pin_buffer failed");
+-  pinned = true;
+-  if (gdr_map(g, mh, &map, page) != 0) {
+-    map = nullptr;
+-    fail("gdr_map failed");
+-  }
+-  gdr_info_t info{};
+-  if (gdr_get_info(g, mh, &info) != 0) fail("gdr_get_info failed");
+-  p_->gdr = g;
+-  p_->gdr_mh = mh;
+-  p_->gdr_raw = raw;
+-  p_->gdr_map = map;
+-  p_->idx_dev = (int*)d;
+-  p_->idx_host = (volatile int*)((char*)map + (d - info.va));
+-  return (int64_t)p_->idx_dev;
+-}
+-
+-void RawGdaki::set_index(int v) {
+-  if (!p_->idx_host) throw std::runtime_error("raw gdaki: set_index() before enable_gdr_index()");
+-  *p_->idx_host = v;   // write-combined store through BAR1; the fence pushes it out before the graph launch
+-  _mm_sfence();
+-}
+-
+ void RawGdaki::destroy() {
+   if (!p_->ctx) return;
+   cudaDeviceSynchronize();
+-  if (p_->gdr) {
+-    gdr_unmap(p_->gdr, p_->gdr_mh, p_->gdr_map, 1 << 16);
+-    gdr_unpin_buffer(p_->gdr, p_->gdr_mh);
+-    gdr_close(p_->gdr);
+-    p_->gdr = nullptr;
+-    p_->gdr_map = nullptr;
+-    p_->idx_host = nullptr;
+-    if (p_->gdr_raw) cudaFree(p_->gdr_raw);
+-    p_->gdr_raw = nullptr;
+-    p_->idx_dev = nullptr;
+-  }
+   for (auto* q : p_->qps) doca_gpu_verbs_destroy_qp_hl(q);
+   p_->qps.clear();
+   if (p_->ah) doca_verbs_ah_attr_destroy(p_->ah);
+--- a/csrc/raw_gdaki.h
++++ b/csrc/raw_gdaki.h
+@@ -13,8 +13,6 @@
+ namespace hpoc {
+ 
+ struct RawImpl;
+-// the single-stream post kernel (post_plan), to find its node in a captured graph (graph_programmatic_after_post)
+-const void* raw_post_plan_kernel_ptr();
+ class RawGdaki {
+  public:
+   RawGdaki(const std::string& dev, int64_t bytes, int nqp, int sq_depth);
+@@ -37,28 +35,12 @@
+   void post_gets_tiled(const Seg* segs, const int* layer_ptr, int n_layers, uint64_t* tickets, int max_steps,
+                        int64_t tile_bytes, int* tsteps, cudaStream_t s, const int* var = nullptr,
+                        int64_t var_stride = 0, unsigned long long* trace = nullptr, int version = 1,
+-                       uint64_t* prog = nullptr, uint64_t seq = 0, uint32_t* seq_ptr = nullptr, int64_t slow_ns = 0,
+-                       int pub_ns = 0);
++                       uint64_t* prog = nullptr, uint64_t seq = 0, const uint32_t* seq_ptr = nullptr);
+   // prog (v2 only): publish prog[l] = seq << 32 | steps (uint64, device memory) instead of tsteps[l], for a post kernel
+   // launched outside the request's graph (per-tile v3: no reset of the progress words by the graph); seq_ptr: read the
+   // sequence number from device memory instead (a post kernel captured in its own graph)
+   // version 2: exclusive QP ownership (no locks/atomics in DOCA's posting calls), a separate publisher warp that
+   // publishes each layer as soon as it is posted (raw_post_tiled2_kernel)
+-  // version 3 (single stream): the v2 request as the request graph's first node; it triggers the programmatic
+-  // dependent launch on entry, bumps its own request counter *seq_ptr and tags prog with it; slow_ns: spin after the
+-  // trigger before posting (slow-producer check); pub_ns > 0: the publisher sleeps pub_ns between completion checks.
+-  // Measured: the forward's kernels after the PDL bridge wait for this kernel to complete (the whole transfer)
+-  // enable_gdr_index(): a GPU word for the request's table index, written by set_index() through a GDRCopy mapping;
+-  // returns its device address (pass it as the post kernel's var instead of a pinned host word)
+-  // single stream, no publisher (HPOC_RAW_PRELAUNCH=3): the post kernel with a posting plan built at setup
+-  // (RawGdakiSource._sf_plan); it triggers the programmatic dependent launch on entry, rings each QP once and writes, per
+-  // (layer, step, QP), the completion entry the attention watches (wait mode 6). desc [sets][nqp][rmax][3]
+-  // (remote offset, local offset, bytes per read, posting order), woff [sets][nwords] (count of the QP's reads up to
+-  // (layer, step), 0 = none of that layer), tot [sets][nqp]; *var = the user set; watch [nwords] = CQE watch words
+-  void post_plan(const int64_t* desc, int rmax, const int* woff, int nwords, const int* tot, uint64_t* watch,
+-                 const int* var, unsigned long long* trace, int64_t slow_ns, cudaStream_t s);
+-  int64_t enable_gdr_index();
+-  void set_index(int v);
+   void destroy();
+ 
+  private:
+--- a/csrc/verbs_kv.cpp
++++ b/csrc/verbs_kv.cpp
+@@ -48,7 +48,6 @@
+   // tiled reads (per-tile waits): every segment split into chunks of tile_bytes posted from its END backwards (the
+   // attention consumes key blocks last-to-first); step k of a layer = chunk k of every segment of the layer
+   int64_t tile_bytes = 0;
+-  int progress_slot = 0;  // GPU progress words are laid out [slot][layer].
+   std::vector<std::vector<int>> step_cnt;
+   std::vector<int> n_steps;
+ };
+@@ -262,7 +261,7 @@
+           // order: seq, the high DW, never shows ahead of its steps), then sfence to push it out at once instead of
+           // at the next serializing event
+           std::atomic_thread_fence(std::memory_order_release);
+-          p->prog_gdr[j.progress_slot * j.n_layers + l] = w;
++          p->prog_gdr[l] = w;
+           _mm_sfence();
+         }
+         // the host word too (off the critical path once the GPU word is out): relay and direct sources on this
+@@ -711,9 +710,7 @@
+ }
+ 
+ void VerbsKV::post_reads_tiled(const int64_t* segs, const int* layer_ptr, int n_layers, uint32_t seq,
+-                               int64_t tile_bytes, int first_layers, int progress_slot) {
+-  if (progress_slot < 0 || (static_cast<int64_t>(progress_slot) + 1) * n_layers > 65536 / sizeof(uint64_t))
+-    throw std::runtime_error("verbs: slot progress exceeds the GDRCopy page");
++                               int64_t tile_bytes, int first_layers) {
+   if (n_layers > p_->max_layers) throw std::runtime_error("verbs: too many layers");
+   if (p_->pend.active) throw std::runtime_error("verbs: post_rest() of the previous split request missing");
+   Job j;
+@@ -722,7 +719,6 @@
+   j.segs.assign(segs, segs + 4 * (size_t)layer_ptr[n_layers]);
+   j.seq = seq;
+   j.tile_bytes = tile_bytes;
+-  j.progress_slot = progress_slot;
+   if (p_->inline_post && p_->done.load() == p_->submitted) {
+     if (first_layers > 0 && first_layers < n_layers) {
+       // split: post the first layers now, the rest in post_rest() after the caller launched the graph
+--- a/csrc/verbs_kv.h
++++ b/csrc/verbs_kv.h
+@@ -39,7 +39,7 @@
+   // the worker, which polls at once; post_rest() then posts the remaining layers from the calling thread (after the
+   // caller has launched the request's graph). Without inline posting the worker posts everything as before.
+   void post_reads_tiled(const int64_t* segs, const int* layer_ptr, int n_layers, uint32_t seq, int64_t tile_bytes,
+-                        int first_layers = 0, int progress_slot = 0);
++                        int first_layers = 0);
+   void post_rest();
+   // segs: host array of 4 x int64 {remote offset, local offset, bytes, tag}; layer_ptr: [n_layers + 1]
+   void post_reads(const int64_t* segs, const int* layer_ptr, int n_layers, uint32_t seq);
+--- a/hstu_poc/dist.py
++++ b/hstu_poc/dist.py
+@@ -19,7 +19,7 @@
+     if os.environ.get("HPOC_MASTER_PORT"):   # enroot's PyTorch hook overrides MASTER_PORT per job; steps sharing
+         os.environ["MASTER_PORT"] = os.environ["HPOC_MASTER_PORT"]   # a job need distinct ports
+     if world > 1:
+-        dist.init_process_group("gloo", rank=rank, world_size=world, timeout=datetime.timedelta(minutes=15))
++        dist.init_process_group("gloo", rank=rank, world_size=world, timeout=datetime.timedelta(minutes=120))
+     if torch.cuda.is_available():
+         torch.cuda.set_device(local)
+     return rank, world, local
+--- a/hstu_poc/kvsource.py
++++ b/hstu_poc/kvsource.py
+@@ -171,22 +171,19 @@
+             return hstu_fwd(*args, kv_ready=self.ready.data_ptr() + 4 * l, kv_seq=self.seq_dev.data_ptr(), mode=1, trace=tr)
+         if self.p4 == "tile":
+             # HPOC_TILE_RELOAD=1: reload the progress word before every K tile (before attn_v4: no cached progress)
++            gate = 0x40 if getattr(self, "whole_history_gate", False) else 0
+             reload = 0x80 if os.environ.get("HPOC_TILE_RELOAD", "0") == "1" else 0
+-            if getattr(self, "pre_launch", 0) == 3:   # raw GDAKI single stream: the attention checks the CQEs itself
+-                nq = self.r.nqp()                     # kv_ready: this layer's CQE watch words [steps][nqp]
+-                return hstu_fwd(*args, kv_ready=self.tickets_t.data_ptr() + 8 * l * self.tile_steps * nq,
+-                                mode=6 | reload | (self.tile_rows << 8) | (nq << 24), trace=tr)
+             if getattr(self, "pre_launch", 0):      # raw GDAKI v3: sequence-tagged progress in device memory
+                 return hstu_fwd(*args, kv_ready=self.prog.data_ptr() + 8 * l, kv_seq=self.seq_dev.data_ptr(),
+-                                mode=5 | reload | (self.tile_rows << 8), trace=tr)
++                                mode=5 | gate | reload | (self.tile_rows << 8), trace=tr)
+             if getattr(self, "gdr", 0):             # CPU verbs v4: the worker's progress word in GPU memory (GDRCopy)
+                 return hstu_fwd(*args, kv_ready=self.v.progress_gdr_ptr() + 8 * l, kv_seq=self.seq_dev.data_ptr(),
+-                                mode=(4 if self.gdr == 2 else 5) | reload | (self.tile_rows << 8), trace=tr)
++                                mode=(4 if self.gdr == 2 else 5) | gate | reload | (self.tile_rows << 8), trace=tr)
+             if getattr(self, "direct", 0):          # CPU verbs v3: the worker's host-mapped progress word
+                 return hstu_fwd(*args, kv_ready=self.v.progress_ptr() + 8 * l, kv_seq=self.seq_dev.data_ptr(),
+-                                mode=4 | reload | (self.tile_rows << 8), trace=tr)
++                                mode=4 | gate | reload | (self.tile_rows << 8), trace=tr)
+             return hstu_fwd(*args, kv_ready=self.tsteps.data_ptr() + 4 * l, kv_seq=self.seq_dev.data_ptr(),
+-                            mode=3 | reload | (self.tile_rows << 8), trace=tr)
++                            mode=3 | gate | reload | (self.tile_rows << 8), trace=tr)
+         if self.p4 == "pdl_early":
+             self.E.wait_flags_seq(self._sat.data_ptr(), 0, self._sat_seq)    # trigger dependents, exit at once
+             return hstu_fwd(*args, kv_ready=self.ready.data_ptr() + 4 * l, kv_seq=self.seq_dev.data_ptr(), mode=1,
+@@ -530,29 +527,7 @@
+     # per-tile v3 (HPOC_RAW_PRELAUNCH=1): the v2 post kernel is launched by the host right before the graph launch, on
+     # its own stream (no graph launch before the first doorbell), and publishes sequence-tagged 64-bit progress words
+     # that the graph never resets (attention wait mode 5)
+-    # HPOC_RAW_PRELAUNCH=2 (single stream): the same request (posting warps + publisher warp, sequence-tagged words) as
+-    # the request graph's first node, on the graph's one stream. The post kernel triggers the programmatic dependent
+-    # launch on entry; the next node is a 1-thread bridge launched with programmatic stream serialization that bumps the
+-    # attention's request counter and never waits, and the forward's kernels depend on the bridge only, so they run
+-    # while the post kernel keeps posting and publishing. No side stream, no second graph launch. (Measured: the GPU
+-    # starts the kernel after the bridge only once the post kernel has completed, so the forward waits for the transfer.)
+-    # HPOC_RAW_PRELAUNCH=3 (single stream, no publisher): a short post kernel as the graph's first node posts every layer
+-    # from a plan built at setup (_sf_plan: each user set's reads per QP in posting order) and rings each QP once; after
+-    # capture, graph_fixup() gives the forward's first kernel a programmatic edge from it, so that kernel runs while the
+-    # post kernel posts (the forward's second kernel starts once the post kernel has completed). The post kernel writes,
+-    # per (layer, step, QP), the completion entry to watch, and the attention checks the NIC's completion entries itself
+-    # (wait mode 6). No kernel stays resident beside the forward. Best with HPOC_RAW_GDRIDX=1 (level sfg).
+     pre_launch = int(os.environ.get("HPOC_RAW_PRELAUNCH", 0))
+-    assert pre_launch in (0, 1, 2, 3), "HPOC_RAW_PRELAUNCH must be 0, 1, 2 or 3"
+-    # HPOC_RAW_GDRIDX=1 (pre-launch modes): the request's table index in GPU memory, stored by the host through a
+-    # GDRCopy mapping, instead of pinned host memory that the post kernel reads over PCIe
+-    gdr_idx = int(os.environ.get("HPOC_RAW_GDRIDX", 0))
+-    # HPOC_RAW_SF_PRE=1 (HPOC_RAW_PRELAUNCH=3): the same post kernel launched on the main stream right before the request
+-    # graph (a plain kernel launch from pre_replay) instead of as the graph's first node; the graph starts after it
+-    # completes (stream order), with no programmatic edge
+-    sf_pre = int(os.environ.get("HPOC_RAW_SF_PRE", 0))
+-    # HPOC_RAW_PUB_NS=n (single stream): the publisher sleeps n ns between completion checks (0: DOCA's busy poll)
+-    pub_ns = int(os.environ.get("HPOC_RAW_PUB_NS", 0))
+     post_after_launch = False     # slow-producer check: launch the graph first, then post_now()
+ 
+     """Raw GDAKI (DOCA GPUNetIO, no NCCL), 5'a like GIN: a post kernel issues every get (spread over the QPs) and
+@@ -579,43 +554,19 @@
+             if self.pre_launch:
+                 if not self.zc:
+                     self._zc_setup()
+-                if self.pre_launch >= 2:
+-                    self.zc = True    # _select stores each request's table index, which the post kernel reads
+-                if self.pre_launch == 3:
+-                    assert self.r.nqp() <= 4, "wait mode 6 checks at most 4 queue pairs"
+-                    self._sf_plan()
+-                self.var_dev = self.r.enable_gdr_index() if self.gdr_idx else 0
+                 self.prog = torch.zeros(self.cfg.layers, dtype=torch.int64, device=self.dev)
+                 self.pseq = int(self.seq_dev.item())
+-                self.pseq_dev = self.seq_dev.clone()          # the post kernel's own request counter
+-                if self.pre_launch == 1:
+-                    self.pstream = side_stream(self.dev)
++                self.pseq_dev = self.seq_dev.clone()          # the post graph's own request counter
++                self.pstream = side_stream(self.dev)
+                 self.pgraph = None
+ 
+     @property
+     def _pre(self):
+         return self.pre_launch and self.p4 == "tile"
+ 
+-    @property
+-    def _ss(self):
+-        return self.pre_launch == 2 and self.p4 == "tile"
+-
+-    @property
+-    def _sf(self):
+-        return self.pre_launch == 3 and self.p4 == "tile"
+-
+-    def _select(self, i):
+-        if getattr(self, "var_dev", 0):           # HPOC_RAW_GDRIDX: one store into GPU memory through GDRCopy
+-            self.cur = i % self.variants
+-            self.r.set_index(self.cur)
+-            return
+-        super()._select(i)
+-
+     def pre_replay(self, i):
+         self._select(i)
+-        if self._sf and self.sf_pre:
+-            self._post_plan()
+-        if self._pre and self.pre_launch == 1:
++        if self._pre:
+             self.pseq += 1
+             if not self.post_after_launch:
+                 self.post_now()
+@@ -634,11 +585,11 @@
+         self.E.seq_inc(self.pseq_dev)
+         self.r.post_gets_tiled(self.segs_all, self.lp, self.tickets_t, self.tile_steps, self.tile_bytes, self.tsteps,
+                                var=self.var_host, var_stride=self.nseg, trace=self._tr(), version=2, prog=self.prog,
+-                               seq_dev=self.pseq_dev, var_ptr=self.var_dev)
++                               seq_dev=self.pseq_dev)
+ 
+     def capture_post(self):
+         """Capture the post kernels into their own graph (call after the warm-up, before timing)."""
+-        if not self._pre or self.pre_launch != 1 or self.pgraph is not None:
++        if not self._pre or self.pgraph is not None:
+             return
+         self.pstream.synchronize()
+         g = torch.cuda.CUDAGraph()
+@@ -649,89 +600,10 @@
+         self.pstream_ptr = int(self.pstream.cuda_stream)
+ 
+     def start(self):
+-        if self._sf:
+-            # the request graph's first node: posts every layer from the user set's plan (one doorbell per QP), writes the
+-            # CQE watch words for the attention's own completion checks (wait mode 6) and exits; graph_fixup() gives the
+-            # forward's first kernel a programmatic edge from it, so that kernel starts at the post kernel's trigger. A
+-            # slow producer (check) spins inside it after the trigger. HPOC_RAW_SF_PRE: launched by pre_replay instead
+-            if not self.sf_pre:
+-                self._post_plan()
+-            return
+-        if self._ss:
+-            # the request graph's first node: posts every layer and publishes the progress; it triggers the dependent
+-            # launch on entry and the bridge (the attention's request counter) starts at that trigger. Measured: the
+-            # kernel after the bridge starts only once the post kernel has completed (the whole transfer). A slow
+-            # producer (check) spins inside it, after the trigger
+-            self.r.post_gets_tiled(self.segs_all, self.lp, self.tickets_t, self.tile_steps, self.tile_bytes, self.tsteps,
+-                                   var=self.var_host, var_stride=self.nseg, trace=self._tr(), version=3, prog=self.prog,
+-                                   seq_dev=self.pseq_dev, slow_ns=self.slow_ns, pub_ns=self.pub_ns,
+-                                   var_ptr=self.var_dev)
+-            self.E.seq_inc_pdl(self.seq_dev)
+-            return
+         if self._pre:
+             self.E.seq_inc(self.seq_dev)            # = pseq: the attention waits for this request's tag
+             return
+         self._gdaki_start()
+-
+-    def _sf_plan(self):
+-        """Posting plan of each user set for the single-stream post kernel (post_plan): per QP the reads in posting
+-        order (layer, step, segment; chunk (segment j, step k) of a layer goes to QP (j + k) % nqp, posted from the
+-        segment's end backwards) as (remote offset, local offset, bytes), and per (layer, step, QP) the count of that QP's
+-        reads in the request up to that step when the layer has one on that QP by then, else 0."""
+-        nq, L, S, tb = self.r.nqp(), self.cfg.layers, self.tile_steps, self.tile_bytes
+-        lp = self.layer_ptr_cpu.tolist()
+-        plans, woffs = [], []
+-        for tab in self.tables:
+-            segs = tab.tolist()
+-            reads = [[] for _ in range(nq)]
+-            woff = [[[0] * nq for _ in range(S)] for _ in range(L)]
+-            for l in range(L):
+-                s0, n = lp[l], lp[l + 1] - lp[l]
+-                first = [len(r) for r in reads]
+-                for k in range(S):
+-                    done = k * tb
+-                    for jl in range(n):
+-                        rem, loc, nb, _u = segs[s0 + jl]
+-                        if nb > done:
+-                            ln = min(tb, nb - done)
+-                            off = nb - done - ln
+-                            reads[(jl + k) % nq].append((rem + off, loc + off, ln))
+-                    for q in range(nq):
+-                        if len(reads[q]) > first[q]:
+-                            woff[l][k][q] = len(reads[q])
+-            plans.append(reads)
+-            woffs.append(woff)
+-        V = len(plans)
+-        rmax = max(1, max(len(r) for reads in plans for r in reads))
+-        # a QP's reads of one request must fit its send queue and completion queue (4096 entries, bench/p2.py), or the
+-        # kernel would overwrite its own WQEs and a watched CQE slot could be rewritten a lap later
+-        assert rmax <= 4096, f"{rmax} reads on one queue pair exceed the 4096-entry send queue"
+-        desc = torch.zeros(V, nq, rmax, 3, dtype=torch.int64)
+-        tot = torch.zeros(V, nq, dtype=torch.int32)
+-        for v, reads in enumerate(plans):
+-            for q in range(nq):
+-                if reads[q]:
+-                    desc[v, q, :len(reads[q])] = torch.tensor(reads[q], dtype=torch.int64)
+-                tot[v, q] = len(reads[q])
+-        self.sf_desc = desc.to(self.dev)
+-        self.sf_woff = torch.tensor(woffs, dtype=torch.int32).view(V, L * S * nq).to(self.dev)
+-        self.sf_tot = tot.to(self.dev)
+-
+-    def _post_plan(self):
+-        self.r.post_plan(self.sf_desc, self.sf_woff, self.sf_tot, self.tickets_t, var=self.var_host,
+-                         var_ptr=self.var_dev, trace=self._tr(), slow_ns=self.slow_ns)
+-
+-    @property
+-    def keep_graph(self):
+-        """The request graph needs graph_fixup() between capture and instantiation (CUDAGraph(keep_graph=True))."""
+-        return self._sf and not self.sf_pre
+-
+-    def graph_fixup(self, g):
+-        """Single stream, no publisher: after capture, the post kernel's edge to the forward's first kernel becomes a
+-        programmatic edge, then the graph is instantiated."""
+-        n = self.E.graph_programmatic_after_post(g.raw_cuda_graph())
+-        assert n == 1, f"expected one edge after the post kernel, changed {n}"
+-        g.instantiate()
+ 
+     def _poll(self):
+         if self.p4 != "tile":   # tile: the post kernel itself publishes the progress
+--- a/hstu_poc/model.py
++++ b/hstu_poc/model.py
+@@ -209,6 +209,8 @@
+             V.index_copy_(0, b.q_dst, v)
+             if after_kv is not None:
+                 after_kv(i, k, v)
++            if self.attn_trace is not None:
++                self.trace_stamp(self.attn_dispatch[i:i+1])
+             if attn_fn is not None:       # P4 variants: the source owns the wait and the attention launch
+                 a = attn_fn(i, q, K, V, b, self)
+             else:

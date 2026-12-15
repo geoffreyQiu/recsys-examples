@@ -24,10 +24,12 @@ At interval 4, the whole-layer schedule starts layer 1 while the NIC delivers la
 | RDMA path | Who posts the reads? | How does attention see progress? |
 |---|---|---|
 | CPU ibverbs | The CPU posts the first layer before the CUDA graph launch and the rest just after. | A CPU worker polls completions and writes a request-tagged progress word into GPU memory via GDRCopy. |
-| GPU-initiated RDMA (raw GDAKI) | A short kernel on the compute stream posts all reads and rings each queue pair’s doorbell once. Programmatic dependent launch lets the first compute kernel overlap posting. | Attention checks the NIC’s completion queue entries directly in GPU memory. |
+| GPU-initiated RDMA (raw GDAKI) | The raw GDAKI posting graph runs on a side stream and issues the reads. | A publisher warp polls the completion queues in GPU memory and releases a tagged progress word. Attention acquires it before loading each tile. |
 
 ## Measured request latency
 
 - Across 214 isolated-request configurations, CPU ibverbs with per-tile waits beat its fused whole-layer wait at 125 and tied at 89. Latency fell **0.8%** at the median and up to **9.5%**. With NCCL GIN-GDAKI, flushing each chunk step could double small-model request latency relative to its whole-layer wait. [HSTU measurements](results.md)
-- Single-stream raw GDAKI beat the side-stream per-tile design at 24 of 214 configurations and tied at 190 (within 0.46%). The largest reduction was **2.8%**. Output matched the whole-layer reference bit for bit with posting delayed by 2 ms. [Single-stream measurements](raw-single-stream.md)
-- For requests taking at least 2 ms, the fastest measured fetch path at each point was **within 7% of modeled SoL**. For the main eight-layer model with one user, fetch broke even with measured recompute at **12.6k history tokens**. [SoL model](sol.md) · [Break-even measurements](results.md)
+- For Model M, four users and 4,096 history tokens, a 512 MiB BF16 payload takes at least **10.806 ms** to deliver. Measured dense-sweep fetch takes **10.919 ms** and full recompute **7.366 ms**. Per-tile scheduling can hide part of delivery. The transfer floor still sets the outcome at this shape. [Dense roofline](../results/bf16/c256/roofline/README.md)
+- Packing history K/V in FP8 reduces wire bytes and adds per-head scales and on-chip decoding. The final comparison keeps the BF16 attention output assignment and applies the same register policy to full recompute. [FP8 results](../results/fp8/c1024/README.md)
+
+[Layer and tile publication schedules](figs/fetch-timeline.png) · [Posting and completion ownership](figs/fetch-who.png)

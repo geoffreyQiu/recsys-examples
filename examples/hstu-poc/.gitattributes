@@ -1,0 +1,4 @@
+# Keep measured records identical to the archived campaign bytes.
+*.csv -text whitespace=cr-at-eol
+*.jsonl -text whitespace=cr-at-eol
+*.patch -text whitespace=-trailing-space

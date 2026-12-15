@@ -1,3 +1,5 @@
-build/
 __pycache__/
-*.pyc
+*.py[cod]
+build/
+outputs/
+.pytest_cache/

@@ -1329,7 +1329,7 @@ def plot_workload_grid(out, rows, sol, *, hbm=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    report = Path(__file__).resolve().parents[2] / "docs/roofline"
+    report = Path(__file__).resolve().parents[2] / "results/bf16/c256/roofline"
     parser.add_argument("--data", type=Path, default=report / "data")
     parser.add_argument("--out", type=Path, default=report / "figures")
     args = parser.parse_args()

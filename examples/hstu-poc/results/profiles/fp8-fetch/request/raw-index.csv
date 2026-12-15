@@ -1,0 +1,48 @@
+job,role,project_relative_path,bytes,sha256
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/M-events.attnevents.jsonl,497045,0ff949eb8474eb2228407a5cd6f6a24bef5752e959a5c219c3fd41c9bbad320d
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/M-events.jsonl,7039,63731e31c8412e5e11e53b8bc8cd7c72b7fcbe9879c95bb63b44065998576fd0
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/M-events.replays.jsonl,75197,d1005d548527861290e9ed083944ed0475eec097975590e315cf7028e36a173f
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/M-nodes.jsonl,7045,38f2bb53eaead1dc113aa5f3e2998ddd4b78b3bb302f9ce65755a28e901c4df7
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/M-nodes.nsys-rep,14624494,461e0c2fbce7b5baf38a805fcf5d5f9dfe04d36867e807e542c8363980d36a15
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/M-nodes.replays.jsonl,12556,f3f11af51251496ebf6f738041babb7c1d109e065ea09e3c52bdcba0653b8918
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/M-nodes.sqlite,39522304,bcf3c47218b9233a158d20e0b0b3c128e0d7b737cad471c16d41f881a3a31d69
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/M-plain.jsonl,7033,7cddd9bcc637b5b0e407ca37079cda17e462bbb15c04c9a1d03d59716c907a3f
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/M-plain.replays.jsonl,74849,8b112e7b08605564d704ee267f401dd9392c9fd3417b27b205f2b889ffd98f12
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/M-wire.jsonl,5680,0ee713b3504703821dff82e3b460ba24a7277759d6d8b1c8d2af65c192167401
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/M-wire.worker.jsonl,101610,f05742e4f2d8533c54d1e6600c7652b69059e52637851a1906f5038415c7131d
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/S-events.attnevents.jsonl,186766,38c6428dc30a328e2d927081a992addd9f9e799e6557886865c610026e4b2725
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/S-events.jsonl,6617,0c82f843605a005bc098dbbe47289b03cd6e64b97f1a7c766b05504c33788701
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/S-events.replays.jsonl,74649,32dde39154ce2284344aa97bf47e45f6c5c4e72a3b5ca4cf065a245f67e71bd8
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/S-nodes.jsonl,6622,2eb1c5ee72b6e7bd5074a77f9854548a1e59bb928b4f58894e14d5503e763377
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/S-nodes.nsys-rep,4259570,004fbc74befd7da8f7e92d48f9263bf7ccef9fa07ce04221733d116827f024be
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/S-nodes.replays.jsonl,12387,42b2d462af5095e0480f1adcda4dd490c8c3a56f98718d9132158430fc2ff761
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/S-nodes.sqlite,11202560,73b377e1e142a845e3a42acb6b5d22bcd091c8dd952d8102401aaf67cc459a9a
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/S-plain.jsonl,6616,3ecb7312afea4ed8adeb7db0fb522c46359fc4c27d4a58a90aec7fa125e4227f
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/S-plain.replays.jsonl,74359,bfdefdb0ca0c32fefe511ced406d1a5e54cda3a11e84d21cdb8d50cb8b33febf
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/S-wire.jsonl,5233,e7c5e54aac8fb4366a433f89175479bbd02c30e1cfb347897d1a590c6c329713
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/S-wire.worker.jsonl,51211,9748452ecb2c1f85221433a077eb34a3accb94b346bc74d5e3cdb54e165c05b2
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/capture.py,5555,4210f7322273287cfbbe823905344e3552822a6ec531c35689c0218b31be545e
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/cases.csv,126,b841a7c5df1b355c5be44c002346d2c3cb1a2016b6eca629c15bc5e7afa9487d
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/measure.sbatch,1043,6b2595144013bc98b565dfd3f8fc56d630424300565d5928424643337819e2ba
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/step.sh,874,b6de47c4627963acccd3c08b0ec28ade582936b337944e08ab87da350b34d7b6
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/wire_capture.py,2754,832dc57af234440a79d3afb820226fbdcddd0ab48b9fe2e5571aa65b22620be8
+6865624,fresh raw/job snapshot,work/fp8-b1-gap/request/raw/6865624/worker-original.jsonl,152821,bd2109c61538fa3b97dd50a4a0419eab660cac0dbed752422f1192124adb9ad7
+6865624,Slurm output,work/fp8-b1-gap/request/request-6865624.log,22119,aefb5c7927a04b4485c141c74c9900bdff5c0b8c17a532b690ca66fa58298ea2
+6865624,reproduction source,work/fp8-b1-gap/request/capture.py,5555,4210f7322273287cfbbe823905344e3552822a6ec531c35689c0218b31be545e
+6865624,reproduction source,work/fp8-b1-gap/request/wire_capture.py,2767,2b4cbd826bedaa0fc1ec878350868ee79e88dc9e40014cb74f231e9a0180e4ef
+6865624,reproduction source,work/fp8-b1-gap/request/extract.py,13208,52b9a5f322819ed86d555849c063cd8db442299b0f2350a53b50d863a5d77bd6
+6865624,reproduction source,work/fp8-b1-gap/request/worker.py,4763,8c3b4d9ba99894ccacf2839932b1729692d5f3dd83941384c37e6e13169d8a13
+6865624,reproduction source,work/fp8-b1-gap/request/step.sh,1127,b8c9a927cabcf8c8868079c2aea6f058e5ca53853fcdaa1ace1d5f14b4bcf6cd
+6865624,reproduction source,work/fp8-b1-gap/request/measure.sbatch,1085,a9af6a1d179159ac1bb077f8032f9bb2229b8a939b52bdffceb5fce3e72fb1fe
+6865624,reproduction source,work/fp8-b1-gap/request/cases.csv,126,b841a7c5df1b355c5be44c002346d2c3cb1a2016b6eca629c15bc5e7afa9487d
+6865624,release harness / normal model entry,work/fp8-followup/physical.py,10440,444cd45eb994c2c25d63d97b754e26326ff2e2f01bc46635ab81d9155b17c429
+6865624,release harness / normal model entry,work/fp8-followup/followup_dispatch.py,3784,f1dc7ac27ad9c059e8b5b2ca93318ec0c0e797225b9137c218c2a4e8ceb8d00d
+6865624,release harness / normal model entry,work/fp8-followup/selection.json,17860,2f93f7221f67ff062274fa5a1cafa56d2707ed9e2b68127482aac612ec8a2be3
+6865624,release harness / normal model entry,work/fp8-followup/transport-selection.json,10365,6c7448b0e8dfec184ed7220223214be2fe4159fb8d272fb81bf1ae7595c60cdd
+6865624,release harness / normal model entry,work/fp8-matched/transport.py,7461,389f485ce80237be1ddff150de48e7816333a9bf548bb09f3806d84796442ff4
+6865624,release harness / normal model entry,work/fp8-matched/fused.py,1355,d32f73e52f5b71aa324ae52b2bf8a1cae616e856d95bf8e5434bd91b7a33479d
+6865624,release harness / normal model entry,work/fp8-sol-gap/banks.py,2127,f5d57a1c9f55d0a945ea7b3460fef5eb987117f4652fbdf3b481f3a731042d25
+6865624,release harness / normal model entry,work/dense-waits-20261210/source/bench/grid.py,18561,d92ff212d43e7213f2975ac03f45f5c60530e4939fb06c212aeffedb5539d594
+6865624,release harness / normal model entry,work/dense-waits-20261210/source/bench/p2.py,6049,2c83cfcb892dbea204e0df7ffea9a5fb1e83666c3e1d98e6c2afe244dd69b4d4
+6865624,release harness / normal model entry,work/dense-waits-20261210/source/hstu_poc/kvsource.py,31186,fd80f91842f6e504f4be1dd43a1a9b5580d422f6bfe4714f9b4bfe918120b28e
+6865624,release harness / normal model entry,work/dense-waits-20261210/source/hstu_poc/model.py,11850,bf9d0eec17ba30fe5a319cb810273046db1ff84ce058fbbe2409503b986a53b8

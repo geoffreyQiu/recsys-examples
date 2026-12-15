@@ -1,0 +1,22 @@
+model,measure,B,tokens,classification
+S,latency,1,5423.3105894953405,bracketed
+S,latency,2,9519.684138286733,bracketed
+S,latency,4,9940.034342516701,bracketed
+S,latency,8,10806.352468402767,bracketed
+S,latency,16,11279.782466417699,bracketed
+S,latency,32,11287.584732111038,bracketed
+S,capacity ceiling,,10455.240152797667,bracketed
+M,latency,1,9077.160007968474,bracketed
+M,latency,2,10458.12831102476,bracketed
+M,latency,4,11372.522778614077,bracketed
+M,latency,8,12083.820736365766,bracketed
+M,latency,16,12302.011580754679,bracketed
+M,latency,32,12350.144789433569,bracketed
+M,capacity ceiling,,12097.6951254326,bracketed
+L,latency,1,512,fetch ahead throughout
+L,latency,2,512,fetch ahead throughout
+L,latency,4,512,fetch ahead throughout
+L,latency,8,4967.536442147929,bracketed
+L,latency,16,5559.971435223066,bracketed
+L,latency,32,5743.7954615326325,bracketed
+L,capacity ceiling,,4744.143762857935,bracketed

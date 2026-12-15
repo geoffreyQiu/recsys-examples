@@ -1,0 +1,19 @@
+model,batch,interpolated_history
+S,1,"2,864"
+S,2,fetch wins throughout
+S,4,"7,791"
+S,8,"8,567"
+S,16,"9,177"
+S,32,"9,057"
+M,1,"2,178"
+M,2,fetch wins throughout
+M,4,"7,923"
+M,8,"8,728"
+M,16,"8,891"
+M,32,"9,122"
+L,1,fetch wins throughout
+L,2,fetch wins throughout
+L,4,fetch wins throughout
+L,8,fetch wins throughout
+L,16,fetch wins throughout
+L,32,fetch wins throughout

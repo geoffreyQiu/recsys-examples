@@ -1,0 +1,5 @@
+# Capture and reproduction
+
+The source distribution contains the request collectors, instrumentation, phase exporters, operator model and timeline plotting code used for the six published cases. The campaign launchers use the historical Eos paths and native build layout. A complete preserved working copy is at `/lustre/fsw/coreai_devtech_all/junyiq/hstu-kv-rdma/work/fp8-b1-gap`. The measurement jobs are 6865624, 6865627 and 6865666. [Collection and analysis source](../../../tools/plain_results/profiles/fp8-fetch/) · [Capture index](raw-archive.csv) · [Request provenance](request/raw-index.csv)
+
+Each report includes selected hardware envelopes, calibrated instruction ranges and integrated CTA/SM timelines. The full Eos result directory contains the original README with reproduction commands, individual case images and checksums. Re-run the archived launchers in a separate scratch copy with the measured dependencies. Postprocess the indexed raw captures or use the committed tables directly. [Release verification](../../../tools/plain_results/verify.py)

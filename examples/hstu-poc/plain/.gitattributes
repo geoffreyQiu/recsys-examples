@@ -1,0 +1,4 @@
+# Unified diff context can contain a space on an otherwise empty line.
+*.patch whitespace=-trailing-space
+# Preserve the exact selection manifest recorded by the benchmark.
+fp8/selected.csv -text whitespace=cr-at-eol

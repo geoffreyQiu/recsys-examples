@@ -2,8 +2,7 @@
 
 How a request's history K/V travels from the remote KV storage into the attention with per-tile waits, for the two
 fastest mechanisms (CPU verbs and raw GDAKI) and, briefly, GIN. File and line links are to this POC
-(`examples/hstu-poc`). Results are in [results.md](results.md) (§4.2) and [sol.md](sol.md) (timelines and the effect
-of each option). How an RDMA read works in general (post, doorbell, completion) and the syncing a consumer needs:
+(`examples/hstu-poc`). Results are in [results.md](results.md) (§4.2) and [measured timelines](../results/profiles/bf16-tile-wait/). How an RDMA read works in general (post, doorbell, completion) and the syncing a consumer needs:
 [rdma-101.md](rdma-101.md).
 
 ## 1. The idea in one paragraph
@@ -185,7 +184,7 @@ a publisher warp.
 *One request with raw GDAKI as run: the post kernel in its own graph, launched right before the request graph and
 publishing sequence-tagged progress (attention mode 5). Schematic, not to scale.*
 
-The two options it is built from, each measured in [sol.md](sol.md) §7:
+The two options it is built from, each measured in [C256 transport measurements](../results/bf16/c256/transport/transport-comparison.csv):
 - Without `HPOC_RAW_PRELAUNCH`, the same kernel runs on a side branch at the start of the request graph
   ([`_gdaki_start`](../hstu_poc/kvsource.py#L326) → [`RawGdakiSource.post`](../hstu_poc/kvsource.py#L611) →
   [`RawGdaki::post_gets_tiled`](../csrc/raw_gdaki.cu#L521)), publishes `tsteps[l]` (attention mode 3) and is
@@ -227,7 +226,7 @@ request (§4.2 of results.md).
   kernel is an ordinary kernel, launched per request.
 
 **The options of CPU verbs per-tile.** Each is measured against the implementation of §4 (level t4s of the
-measurements, `verbs.t4s.tile`: `--tuned`, `HPOC_SPLIT_POST=1`, `HPOC_GDR=2`) in [sol.md](sol.md) §7, and each is
+measurements, `verbs.t4s.tile`: `--tuned`, `HPOC_SPLIT_POST=1`, `HPOC_GDR=2`) in [C256 transport measurements](../results/bf16/c256/transport/transport-comparison.csv), and each is
 checked under a slow producer (§8):
 - **The GPU-scope acquire** (level t4: `HPOC_GDR=1`): the attention polls the same word in GPU memory with
   `ld.acquire.gpu`, wait mode 5, the instructions of raw GDAKI's wait ([line 180](../hstu_poc/kvsource.py#L180)). The
@@ -283,10 +282,10 @@ Schematic, not to scale.*
   implementations and every per-tile option of §5 and §7 (CPU verbs: the word in GPU memory with system- and
   GPU-scope acquire, with and without split posting and with the progress reloaded at every tile, both relays with
   and without split posting, the attention reading the host word; raw GDAKI: both post kernels and the post graph;
-  GIN) on M, 2 users, 4k; S, 1 user, 1k; L, 1 user, 0.5k ([`tools/p4f_check.sh`](../tools/p4f_check.sh), log in the
+  GIN) on M, 2 users, 4k; S, 1 user, 1k; L, 1 user, 0.5k ([`tools/p4f_check.sh`](../bench/c256/p4f_check.sh), log in the
   study folder's `logs/p4f_check_final.log`): 108 checks pass and none fails (42 runs; the 12 no-wait controls, whose
   outputs must differ, included).
-- [`tools/p4g_check.sh`](../tools/p4g_check.sh) tests the two orderings that the word in GPU memory relies on and
+- [`tools/p4g_check.sh`](../bench/c256/p4g_check.sh) tests the two orderings that the word in GPU memory relies on and
   that no document guarantees (§4): the NIC's data reach GPU memory before the worker's store of the word lands, and
   the 8-byte store never shows the sequence number of one request with the steps of the request before it.
   Without delay, each request posted and consumed as in the measurements and the KV rows zeroed before each, 2,000

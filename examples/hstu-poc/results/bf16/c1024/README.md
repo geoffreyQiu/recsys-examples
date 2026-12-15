@@ -1,0 +1,9 @@
+# Remote BF16 KV with 1,024 candidates
+
+One H100 SXM consumes BF16 history recomputed locally or fetched from a remote host over one 400 Gb/s InfiniBand link. The isolated timer starts at host issue and ends at score completion. The campaign contains 79,271 timed requests across 2,652 measurement blocks. [Six figures](plain-c1024.pdf) · [Measured blocks](observations.csv)
+
+The matrix has 216 shapes across three models, six batch sizes and twelve histories. Every shape has measurements for basic CPU verbs, CPU per-tile with no relay, raw GDAKI per-tile, resident-GPU KV and full recompute. The lowest measured fetch mean beats full recompute at 132 shapes. Implementation selection prefers basic and then CPU per-tile within 0.46% of the minimum mean. [Physical matrix](matrix.csv) · [Delivery controls](cause-controls.csv) · [Independent repeats](basic-repeats.csv) · [Crossings](crossings.csv)
+
+The dense CPU per-tile and recompute rooflines use 54, 49 and 58 measured histories per batch for S, M and L. Each workflow has 253 modeled histories, from 512 to 32,768 at 128-token intervals. Empty measured fields identify model-only rows. Work is useful Tensor Core FLOPs. Traffic includes modeled HBM reads and writes. [Model S](s-c1024-roofline.csv) · [Model M](m-c1024-roofline.csv) · [Model L](l-c1024-roofline.csv) · [Dense crossings](roofline-crossings.csv)
+
+The companion bandwidth tables retain panel F’s wire projections. The raw input index identifies per-request samples and ideal-delivery controls by their project-relative paths and SHA-256 hashes on Eos. [S projections](s-c1024-roofline-bandwidth.csv) · [M projections](m-c1024-roofline-bandwidth.csv) · [L projections](l-c1024-roofline-bandwidth.csv) · [Eos files](raw-index.csv) · [Reproduction](../../../tools/plain_results/README.md)

@@ -651,7 +651,7 @@ def write_notes(out, config, stem, rows, job, key_rows, observations, report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    report = Path(__file__).resolve().parents[2] / "docs/roofline"
+    report = Path(__file__).resolve().parents[2] / "results/bf16/c256/roofline"
     parser.add_argument("--model", required=True, choices=PUBLISHED_JOBS)
     parser.add_argument("--job", help="Job ID for newly collected measurements")
     parser.add_argument("--observations", type=Path, default=report / "data")
