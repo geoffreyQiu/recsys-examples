@@ -1,6 +1,6 @@
 # Plain-run latency benchmarks
 
-The BF16 suite measures remote history KV fetch and full recompute at 1,024 and 2,048 candidates. For FP8, the published shape grid comprises S/M/L, six batch sizes, 25 measured histories, and 1,024 candidates. Each timed request starts before submission and ends when its output completes. CUDA Graph replay uses one inference GPU and eight rotating request variants. Startup, compilation, numerical comparisons and transport integrity checks happen outside the latency samples.
+The [BF16 suite](../results/bf16/README.md) measures BF16 remote KV fetch and full recompute at 256, 1,024 and 2,048 candidates. For FP8, the published shape grid comprises S/M/L, six batch sizes, 25 measured histories, and 1,024 candidates. Each timed request starts before submission and ends when its output completes. CUDA Graph replay uses one inference GPU and eight rotating request variants. Startup, compilation, numerical comparisons and transport integrity checks happen outside the latency samples.
 
 ## Environment and source
 
@@ -23,6 +23,8 @@ The external BF16 HSTU package can be built with the [reduced forward build](../
 
 | Runtime entry | Work |
 |---|---|
+| [BF16 physical benchmark](bf16/measure.py) | Reads BF16 K/V from remote host memory. Basic CPU verbs waits for each full layer. CPU per-tile verbs publishes progress from the CPU directly into GPU memory. With raw GDAKI, a GPU warp publishes progress for attention. |
+| [BF16 cache and model](../hstu_poc/kvsource.py) · [Forward paths](../hstu_poc/model.py) | Fetch runs the candidate forward with transferred BF16 history. Full recompute processes the history and candidates locally. The resident-KV control starts with history already in GPU memory. |
 | [Codec](fp8/codec.py) | Encodes K and V independently as E4M3FN and FP32 scales. The release uses one scale per token per head for each plane. Sixty-four encoded rows and scales form a wire record. |
 | [FP8 transport](fp8/transport.py) | Places packed records directly in GPU memory using basic verbs, CPU verbs with system-scope per-tile progress and no GPU relay, or raw GDAKI with its pre-launched posting graph and device progress. The raw implementation measured here is `raw.pl.tile`. |
 | [FP8 dispatcher](fp8/followup_dispatch.py) | Resolves the frozen transport/model/batch/history policy before capture. A query CTA owns its output tile throughout the history. The selected producers use CTA-private decoding or Hopper cluster shared memory for chosen history tiles. Decoded BF16 history tiles stay on chip. |
@@ -31,7 +33,22 @@ The external BF16 HSTU package can be built with the [reduced forward build](../
 
 The compatibility templates provide the native emitter used in the measurements. The FP8 launchers select only the measured decoder families. Register quotas apply to both arms of the paired study. The physical three-transport matrices time the installed policy independently for each transport.
 
-## Run one shape
+## Run BF16 fetch and recompute
+
+From the POC root in a two-node Eos allocation, these commands measure Model M, batch 4, 4,096 history tokens and 1,024 candidates. The verbs run includes basic and no-relay per-tile waits at this coarse-grid shape. The raw run uses the pre-launched GPU posting graph (`raw.pl.tile`). The single-node reference runs full recompute and resident-GPU KV.
+
+```bash
+export HPOC_CANDIDATES=1024
+scripts/srun2.sh -j "$JOB" -- bash plain/run.sh python plain/bf16/measure.py M verbs regular --batch 4 --history 4096
+scripts/srun2.sh -j "$JOB" -- bash plain/run.sh python plain/bf16/measure.py M raw regular --batch 4 --history 4096
+scripts/srun2.sh -j "$JOB" -1 -- bash plain/run.sh python plain/bf16/measure.py M reference regular --batch 4 --history 4096
+```
+
+Set `HPOC_CANDIDATES=2048` for the 2,048-candidate campaign. Omit the batch and history filters for each model’s complete sweep. Model L also requires the `extended` phase for both physical fetch backends at the large L/B32 shapes. Outputs under `$HPOC_RUN_OUTPUT/c1024` and `c2048` support resuming completed cases. The separate [256-candidate coarse grid](../bench/c256/final_grid.sh) runs with `bash bench/c256/final_grid.sh "$JOB"`. [Dense BF16 C256 collection](../results/bf16/c256/roofline/README.md#reproduction)
+
+After collecting the full C1024 or C2048 grid, build the ideal-link controls with `plain/bf16/build_controls.py` and run `plain/bf16/controls.py deadlines M` and `plain/bf16/controls.py publisher M` on one GPU through the same launcher and candidate setting.
+
+## Run FP8 fetch and matched recompute
 
 Inside an existing Eos allocation, pass its Slurm ID as `$JOB`. The following commands use M, B1 and H1,024. Absolute paths to the CUTLASS repository and, when needed, the shared output directory should be visible inside the container. These examples assume the POC checkout is under the Eos launcher's shared mount. Each FP8 physical output path must be new.
 
@@ -44,18 +61,6 @@ scripts/srun2.sh -j "$JOB" -1 -- bash plain/run.sh python plain/fp8/registers/re
 ```
 
 Omit the batch and history filters to run the model grid. FP8 full-recompute output can be sharded with `--shard` and `--nshards`. The physical launch uses four queue pairs, 128-row minimum publications and three blocks per shape by default.
-
-## BF16 transport measurements
-
-For each model, run both two-node fetch backends in the regular phase and the single-node reference. Model L additionally uses the extended phase for large registered buffers. Set `HPOC_CANDIDATES` to 1024 or 2048. Separate files under `$HPOC_RUN_OUTPUT/c1024` and `c2048` support resuming completed shapes.
-
-```bash
-scripts/srun2.sh -j "$JOB" -e HPOC_CANDIDATES=1024 -- bash plain/run.sh python plain/bf16/measure.py M verbs regular
-scripts/srun2.sh -j "$JOB" -e HPOC_CANDIDATES=1024 -- bash plain/run.sh python plain/bf16/measure.py M raw regular
-scripts/srun2.sh -j "$JOB" -1 -e HPOC_CANDIDATES=1024 -- bash plain/run.sh python plain/bf16/measure.py M reference regular
-```
-
-The dense sweep measures recompute and CPU per-tile verbs. All three fetch modes and a local control are measured on the matrix histories. After collecting the full model grid, build the ideal-link controls with `plain/bf16/build_controls.py` and run `plain/bf16/controls.py deadlines M` and `plain/bf16/controls.py publisher M` on one GPU through the same launcher and candidate setting.
 
 ## Verification
 

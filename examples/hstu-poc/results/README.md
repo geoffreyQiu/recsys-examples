@@ -1,6 +1,6 @@
 # Plain-run measurements
 
-Use the [report](../docs/results.md) for the cross-workload comparison. Each campaign below has its own timing boundary, measured comparison and reproduction inputs. Candidate counts are per user.
+The [BF16 remote KV fetch study](bf16/README.md) covers all three candidate counts. The [cross-workload report](../docs/results.md) also compares BF16 fetch with FP8 storage. Each campaign below has its own timing boundary, measured comparison and reproduction inputs. Candidate counts are per user.
 
 | Remote history format | Candidates | Campaign |
 |---|---:|---|

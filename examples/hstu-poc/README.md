@@ -1,6 +1,6 @@
 # Remote history KV for HSTU inference
 
-This proof of concept measures the latency of one recommendation request on an H100. An inference GPU either rebuilds each user’s history or pulls its cached keys and values from a second server’s host memory over 400 Gb/s InfiniBand. Both workflows run the BF16 HSTU model and score the same candidates. The study covers three model sizes, batches of 1–32 users, and histories of 512–32,768 tokens per user.
+This proof of concept measures the latency of one recommendation request on an H100. An inference GPU either rebuilds each user’s history or pulls its cached keys and values from a second server’s host memory over 400 Gb/s InfiniBand. The BF16 fetch study transfers BF16 history K/V and consumes it directly in BF16 attention. The companion FP8 study transfers compressed history and decodes it on the GPU. Both compare against full BF16 recompute on the same candidates. The study covers three model sizes, batches of 1–32 users, and histories of 512–32,768 tokens per user.
 
 **Model M with four users and 4,096 history tokens illustrates the decision.** At 1,024 candidates per user, fetching BF16 history took 10.964 ms and recompute took 8.989 ms. Storing the history in FP8 reduced the fetch to 5.649 ms against an 8.954 ms BF16 recompute control in that campaign. The same CPU-verbs transport and per-tile waits were used for both fetch measurements. [Results and figures](docs/results.md) · [Results PDF](docs/results.pdf)
 
@@ -8,7 +8,7 @@ This proof of concept measures the latency of one recommendation request on an H
 |---|---|
 | Build, run and check the implementation | [Plain-run implementation](plain/README.md) |
 | Understand the transfer, completion and attention dependency | [Per-tile walkthrough](docs/per-tile-walkthrough.md) · [RDMA mechanisms](docs/rdma-101.md) |
-| Compare BF16 break-even, causes, implementations and rooflines | [256 candidates](docs/results.md#41-recompute-vs-remote-fetch) · [1,024 candidates](results/bf16/c1024/plain-c1024.pdf) · [2,048 candidates](results/bf16/c2048/plain-c2048.pdf) |
+| Compare BF16 break-even, causes, implementations and rooflines | [BF16 remote KV fetch study at 256, 1,024 and 2,048 candidates](results/bf16/README.md) |
 | Inspect FP8 accuracy, transport choices and kernel performance | [Numerical checks](results/fp8/c1024/accuracy/README.md) · [FP8 matrices and rooflines](results/fp8/c1024/README.md) |
 | Diagnose an individual attention kernel | [BF16 per-tile timeline](results/profiles/bf16-tile-wait/b4/m-b4-4k-warpgroup-waits.pdf) · [FP8 fetch](results/profiles/fp8-fetch/fp8-b1-gap.pdf) · [Full recompute](results/profiles/bf16-recompute/bf16-recompute-b1.pdf) |
 | Locate original observations and captures | [Eos archive](docs/archive.md) |

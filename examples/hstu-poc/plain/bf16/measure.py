@@ -48,7 +48,7 @@ def measure(a,rank,world,extra,gpus=None):
     dev=torch.cuda.get_device_properties(0)
     meta=dict(model=options.model,C=CANDIDATES,job=os.environ["SLURM_JOB_ID"],node=socket.gethostname(),gpu=str(dev.uuid),gpu_name=dev.name)
     with torch.inference_mode(),dest.open("a",buffering=1) as stream:
-        for b,h,mode in trials(options.model,options.backend,options.phase):
+        for b,h,mode in cases:
             if (b,h,mode) in state:continue
             basic=mode in (BASIC,"basic-repeat")
             a.p4="5a" if basic else "tile"
@@ -82,9 +82,17 @@ if __name__=="__main__":
     ap.add_argument("model",choices=["S","M","L"])
     ap.add_argument("backend",choices=["verbs","raw","reference"])
     ap.add_argument("phase",choices=["regular","extended"])
+    ap.add_argument("--batch", type=int, choices=BATCHES, help="Measure one batch size from the campaign grid")
+    ap.add_argument("--history", type=int, help="Measure one history length from the campaign grid")
     options=ap.parse_args()
+    cases = [
+        (b, h, mode) for b, h, mode in trials(options.model, options.backend, options.phase)
+        if (options.batch is None or options.batch == b) and (options.history is None or options.history == h)
+    ]
+    if not cases:
+        ap.error("No campaign shape matches this model, backend, phase, batch and history")
     dest=root/"data"/f"{options.model}-{options.backend}-{options.phase}.jsonl"
-    dest.parent.mkdir(exist_ok=True)
+    dest.parent.mkdir(parents=True, exist_ok=True)
     from hstu_poc.ext import ext
     from hstu_poc import attn_ext
     attn_ext.ATTN=str(Path(os.environ['HPOC_FP8_BASE'])/'stock-input'/'attn')
