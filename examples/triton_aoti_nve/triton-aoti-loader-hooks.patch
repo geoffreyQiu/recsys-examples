@@ -1,0 +1,468 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index bc9a651..d707696 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -395,6 +395,7 @@ target_include_directories(
+   triton-pytorch-backend
+   PRIVATE
+     ${CMAKE_CURRENT_SOURCE_DIR}/src
++    ${CMAKE_CURRENT_SOURCE_DIR}/include
+     ${Python3_INCLUDE_DIRS}
+     $<$<BOOL:${TRITON_PYTORCH_OPTREE}>:${optree_SOURCE_DIR}/include>
+ )
+@@ -524,6 +525,9 @@ include(GNUInstallDirs)
+ set(INSTALL_CONFIGDIR ${CMAKE_INSTALL_LIBDIR}/cmake/TritonPyTorchBackend)
+ message(TRACE "INSTALL_CONFIGDIR: ${INSTALL_CONFIGDIR}")
+ 
++install(FILES include/triton_pytorch_aoti_loader_hooks.h
++  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
++
+ install(
+   TARGETS
+     triton-pytorch-backend
+diff --git a/README.md b/README.md
+index e832f92..bdd5a38 100644
+--- a/README.md
++++ b/README.md
+@@ -350,8 +350,8 @@ parameters {
+ }
+ ```
+ 
+-The library must export the following C entry point, and may optionally export a
+-matching finalizer:
++For one-time model initialization, export the following C entry point and an
++optional matching finalizer:
+ 
+ ```c
+ // Called once at model load, before the model package is loaded.
+@@ -365,9 +365,14 @@ extern "C" void* triton_pytorch_model_init(const char* model_dir, int device_ind
+ extern "C" void  triton_pytorch_model_fini(void* state);
+ ```
+ 
++A library can also export `triton_pytorch_get_aoti_loader_hooks` to provide optional
++`pre_load`, `post_load`, `pre_unload`, and `post_unload` callbacks. Each distinct
++loader has its own hook state. See the [public C header](include/triton_pytorch_aoti_loader_hooks.h).
++
+ If `MODEL_INIT_LIBRARY` is unset (the default), no library is loaded and this is
+-a complete no-op. If it is set but the library cannot be `dlopen()`ed or does not
+-export `triton_pytorch_model_init`, model load fails with an error.
++a complete no-op. If it is set but the library cannot be `dlopen()`ed or exports
++neither a model initializer nor a compatible loader hook table, model load fails
++with an error.
+ 
+ > [!WARNING]
+ > `MODEL_INIT_LIBRARY` makes the backend load and execute native code from the
+diff --git a/src/pt2/model_state.cc b/src/pt2/model_state.cc
+index 291b67a..02192fe 100644
+--- a/src/pt2/model_state.cc
++++ b/src/pt2/model_state.cc
+@@ -61,6 +61,23 @@ using TritonBatchInput = triton::backend::BatchInput;
+ using TritonBackendModel = triton::backend::BackendModel;
+ using TritonJsonValue = triton::common::TritonJson::Value;
+ 
++namespace {
++void
++CallLoadHook(
++    decltype(LoaderHooks::pre_load) hook, const LoaderContext& context,
++    void** hook_state)
++{
++  const char* error = nullptr;
++  if (hook && hook(&context, hook_state, &error) != 0) {
++    THROW_TRITON_EXCEPTION(
++        TRITONSERVER_ERROR_INVALID_ARG,
++        "AOTI loader hook failed for " << context.model_dir << ": "
++                                       << (error ? error : "unknown error"));
++  }
++}
++
++}  // namespace
++
+ ModelState::ModelState(TRITONBACKEND_Model* backend_model)
+     : BackendModel{backend_model}
+ {
+@@ -343,21 +360,18 @@ ModelState::LoadModel(
+             << local_file_path << "\" is unreachable or inaccessible.");
+   }
+ 
+-  // Optional per-model native init hook (MODEL_INIT_LIBRARY parameter). Lets a
+-  // model run one-time native setup before its package is loaded -- e.g.
+-  // loading external embedding weights into a process-global registry --
+-  // without the backend linking against or knowing anything about that library.
+-  // No-op when the parameter is unset.
+-  MaybeRunModelInitHook(repository_path, repository_version, device);
++  // Instance initialization can be concurrent. Publish a shared loader only
++  // after its hook and interface validation have both completed.
++  std::lock_guard load_lock{load_mutex_};
++  auto package_dir =
++      triton::backend::JoinPath({repository_path, repository_version});
++  LoadInitLibrary(package_dir, device.index());
+ 
+-  std::pair<bool, int> device_pair{false, 0};
++  const auto device_pair = std::make_pair(!device.is_cpu(), device.index());
+   if (weight_sharing_enabled_) {
+-    device_pair = std::make_pair(!device.is_cpu(), device.index());
+     auto mit = model_package_loaders_.find(device_pair);
+-
+-    if (mit != model_package_loaders_.end()) {
+-      // Since the model package loader is already created, reuse it.
+-      *model_loader = mit->second;
++    if (mit != model_package_loaders_.end() &&
++        (*model_loader = mit->second.lock())) {
+       TRITON_LOG_INFO(
+           "Reusing Inductor model loader for instance \"" << Name() << "\".");
+       return;
+@@ -374,19 +388,17 @@ ModelState::LoadModel(
+ 
+   torch::InferenceMode infer_guard{InferenceModeEnabled()};
+ 
+-  // The loader is owned by the model instance that requested it, so that each
+-  // instance runs the model on its own device.
+-  {
++  auto load_package = [&] {
+     std::lock_guard loader_ctor_lock{aoti_package_loader_ctor_mutex};
+     if (device.is_cuda()) {
+       DEBUG_TRACE_INFO(
+           "Creating model loader for GPU device " << device.str() << ".");
+-      model_loader->reset(new TorchModelLoader{
++      return std::make_unique<TorchModelLoader>(
+           /*model_package_path=*/local_file_path,
+           /*model_name=*/local_name,
+           /*run_single_threaded=*/false,
+           /*num_runners=*/1,
+-          /*device_index=*/device.index()});
++          /*device_index=*/device.index());
+     } else {
+       DEBUG_TRACE_INFO(
+           "Creating model loader for CPU device " << device.str() << ".");
+@@ -398,22 +410,39 @@ ModelState::LoadModel(
+         first_device_guard.reset_device(torch::Device{torch::kCUDA, 0});
+       }
+ #endif
+-      model_loader->reset(new TorchModelLoader{
++      return std::make_unique<TorchModelLoader>(
+           /*model_package_path=*/local_file_path,
+           /*model_name=*/local_name,
+           /*run_single_threaded=*/false,
+           /*num_runners=*/1,
+-          /*device_index=*/-1});
++          /*device_index=*/-1);
+     }
+-  }
++  };
+ 
+-  if (weight_sharing_enabled_) {
+-    if (!model_package_loaders_.emplace(device_pair, *model_loader).second) {
+-      TRITON_LOG_WARN(
+-          "Model already found on target "
+-          << (device.is_cpu() ? "CPU" : "GPU") << " device " << device.index()
+-          << " for model \"" << Name() << "\".");
++  if (loader_hooks_ == nullptr) {
++    *model_loader = load_package();
++  } else {
++    const int device_index = device.index();
++    LoaderContext context{package_dir.c_str(), device_index, this, nullptr};
++    void* hook_state = nullptr;
++    std::unique_ptr<TorchModelLoader> loader;
++    try {
++      CallLoadHook(loader_hooks_->pre_load, context, &hook_state);
++      loader = load_package();
++      context.aoti_loader = loader.get();
++      CallLoadHook(loader_hooks_->post_load, context, &hook_state);
++    }
++    catch (...) {
++      UnloadPackage(package_dir, device_index, loader.release(), hook_state);
++      throw;
+     }
++
++    // Share the package itself. Its last owner runs the unload hooks.
++    auto unload = [this, package_dir = std::move(package_dir), device_index,
++                   hook_state](TorchModelLoader* owned_loader) {
++      UnloadPackage(package_dir, device_index, owned_loader, hook_state);
++    };
++    model_loader->reset(loader.release(), std::move(unload));
+   }
+ 
+   auto call_spec = (*model_loader)->get_call_spec();
+@@ -513,6 +542,10 @@ ModelState::LoadModel(
+   TRITON_LOG_VERBOSE(
+       "Model " << repository_path
+                << " loaded with the following interface: " << logbuf.str());
++
++  if (weight_sharing_enabled_) {
++    model_package_loaders_[device_pair] = *model_loader;
++  }
+ }
+ 
+ int
+@@ -750,20 +783,28 @@ ModelState::ParseParameters()
+ }
+ 
+ void
+-ModelState::MaybeRunModelInitHook(
+-    const std::string& repository_path, const std::string& repository_version,
+-    const torch::Device& device)
++ModelState::UnloadPackage(
++    const std::string& package_dir, int device_index, TorchModelLoader* loader,
++    void* hook_state) const
++{
++  LoaderContext context{package_dir.c_str(), device_index, this, loader};
++  if (loader && loader_hooks_->pre_unload) {
++    loader_hooks_->pre_unload(&context, hook_state);
++  }
++  delete loader;
++  context.aoti_loader = nullptr;
++  if (loader_hooks_->post_unload) {
++    loader_hooks_->post_unload(&context, hook_state);
++  }
++}
++
++void
++ModelState::LoadInitLibrary(const std::string& package_dir, int device_index)
+ {
+-  // No hook configured, or it already ran for this model.
+   if (model_init_library_.empty() || model_init_dl_handle_ != nullptr) {
+     return;
+   }
+ 
+-  const std::string package_dir =
+-      triton::backend::JoinPath({repository_path, repository_version});
+-  // GPU ordinal; -1 for CPU. The hook decides how to interpret it.
+-  const int device_index = device.index();
+-
+   void* handle = dlopen(model_init_library_.c_str(), RTLD_NOW | RTLD_LOCAL);
+   if (handle == nullptr) {
+     const char* dl_err = dlerror();
+@@ -774,39 +815,56 @@ ModelState::MaybeRunModelInitHook(
+             << "\": " << (dl_err != nullptr ? dl_err : "unknown error") << ".");
+   }
+ 
++  auto close_library = [](void* lib) { dlclose(lib); };
++  std::unique_ptr<void, decltype(close_library)> library(handle, close_library);
++  using GetHooksFn = decltype(&triton_pytorch_get_aoti_loader_hooks);
++  auto getter = reinterpret_cast<GetHooksFn>(
++      dlsym(handle, "triton_pytorch_get_aoti_loader_hooks"));
++  const LoaderHooks* hooks = nullptr;
++  if (getter) {
++    hooks = getter(TRITON_PYTORCH_AOTI_LOADER_HOOKS_ABI_VERSION);
++    if (!hooks ||
++        hooks->abi_version != TRITON_PYTORCH_AOTI_LOADER_HOOKS_ABI_VERSION ||
++        hooks->struct_size < sizeof(LoaderHooks)) {
++      THROW_TRITON_EXCEPTION(
++          TRITONSERVER_ERROR_INVALID_ARG,
++          "Incompatible AOTI loader hooks in MODEL_INIT_LIBRARY \""
++              << model_init_library_ << "\".");
++    }
++  }
++
+   using ModelInitFn = void* (*)(const char*, int);
+-  dlerror();  // Clear any stale error.
+   auto* init_fn =
+       reinterpret_cast<ModelInitFn>(dlsym(handle, "triton_pytorch_model_init"));
+-  const char* sym_err = dlerror();
+-  if (init_fn == nullptr || sym_err != nullptr) {
+-    dlclose(handle);
++  if (!init_fn && !getter) {
+     THROW_TRITON_EXCEPTION(
+         TRITONSERVER_ERROR_INVALID_ARG,
+         "MODEL_INIT_LIBRARY \""
+             << model_init_library_
+-            << "\" does not export 'triton_pytorch_model_init' for model \""
+-            << Name() << "\": " << (sym_err != nullptr ? sym_err : "not found")
+-            << ".");
++            << "\" does not export 'triton_pytorch_model_init'"
++            << " or 'triton_pytorch_get_aoti_loader_hooks' for model \""
++            << Name() << "\".");
+   }
+ 
+-  model_init_state_ = init_fn(package_dir.c_str(), device_index);
+-  model_init_dl_handle_ = handle;
+-  TRITON_LOG_INFO(
+-      "Ran model-init hook \"" << model_init_library_ << "\" for model \""
+-                               << Name() << "\" (device_index=" << device_index
+-                               << ").");
++  if (init_fn) {
++    model_init_state_ = init_fn(package_dir.c_str(), device_index);
++    model_fini_ = reinterpret_cast<decltype(model_fini_)>(
++        dlsym(handle, "triton_pytorch_model_fini"));
++    TRITON_LOG_INFO(
++        "Ran model-init hook \"" << model_init_library_ << "\" for model \""
++                                 << Name() << "\" (device_index=" << device_index
++                                 << ").");
++  }
++  loader_hooks_ = hooks;
++  model_init_dl_handle_ = library.release();
+ }
+ 
+ ModelState::~ModelState()
+ {
+-  if (model_init_dl_handle_ != nullptr) {
+-    using ModelFiniFn = void (*)(void*);
+-    auto* fini_fn = reinterpret_cast<ModelFiniFn>(
+-        dlsym(model_init_dl_handle_, "triton_pytorch_model_fini"));
+-    if (fini_fn != nullptr) {
+-      fini_fn(model_init_state_);
+-    }
++  if (model_fini_) {
++    model_fini_(model_init_state_);
++  }
++  if (model_init_dl_handle_) {
+     dlclose(model_init_dl_handle_);
+   }
+ }
+diff --git a/src/pt2/model_state.hh b/src/pt2/model_state.hh
+index 3c8d84f..0da1a9c 100644
+--- a/src/pt2/model_state.hh
++++ b/src/pt2/model_state.hh
+@@ -29,11 +29,13 @@
+ #include <exception>
+ #include <map>
+ #include <memory>
++#include <mutex>
+ #include <string>
+ #include <unordered_map>
+ #include <vector>
+ 
+ #include "../libtorch_utils.h"
++#include "triton_pytorch_aoti_loader_hooks.h"
+ #include "triton/backend/backend_common.h"
+ #include "triton/backend/backend_input_collector.h"
+ #include "triton/backend/backend_model.h"
+@@ -60,6 +62,8 @@ constexpr char INDUCTOR_MODEL_ARTIFACT_NAME_DEFAULT[] = "model.pt2";
+ constexpr char INDUCTOR_MODEL_NAME_DEFAULT[] = "model";
+ 
+ using TorchModelLoader = torch::inductor::AOTIModelPackageLoader;
++using LoaderHooks = TRITONPYTORCH_AOTILoaderHooks;
++using LoaderContext = TRITONPYTORCH_AOTILoaderContext;
+ 
+ class ModelState : public triton::backend::BackendModel {
+  private:
+@@ -74,14 +78,14 @@ class ModelState : public triton::backend::BackendModel {
+   std::string model_name_;
+   std::map<std::string, std::pair<int64_t, int64_t>> model_outputs_;
+   std::string model_path_;
+-  std::map<std::pair<bool, int64_t>, std::shared_ptr<TorchModelLoader>>
++  std::mutex load_mutex_;
++  std::map<std::pair<bool, int64_t>, std::weak_ptr<TorchModelLoader>>
+       model_package_loaders_;
+   bool optimized_execution_enabled_{true};
+   bool weight_sharing_enabled_{false};
+ 
+-  // Optional per-model native init hook (MODEL_INIT_LIBRARY parameter). The
+-  // backend dlopen()s this library at model load and calls its
+-  // triton_pytorch_model_init() entry point; it never links against it.
++  const LoaderHooks* loader_hooks_{nullptr};
++  void (*model_fini_)(void*){nullptr};
+   std::string model_init_library_;
+   void* model_init_dl_handle_{nullptr};
+   void* model_init_state_{nullptr};
+@@ -169,11 +173,10 @@ class ModelState : public triton::backend::BackendModel {
+ 
+   void ParseParameters();
+ 
+-  // Run the optional MODEL_INIT_LIBRARY hook (no-op if unset). dlopen()s the
+-  // library and calls its triton_pytorch_model_init(); throws on failure so a
+-  // misconfigured hook fails model load loudly. The backend does not link it.
+-  void MaybeRunModelInitHook(
+-      const std::string& repository_path, const std::string& repository_version,
+-      const torch::Device& device);
++  void LoadInitLibrary(const std::string& package_dir, int device_index);
++
++  void UnloadPackage(
++      const std::string& package_dir, int device_index,
++      TorchModelLoader* loader, void* hook_state) const;
+ };
+ }  // namespace triton::backend::pytorch::pt2
+diff --git a/include/triton_pytorch_aoti_loader_hooks.h b/include/triton_pytorch_aoti_loader_hooks.h
+new file mode 100644
+index 0000000..54e688a
+--- /dev/null
++++ b/include/triton_pytorch_aoti_loader_hooks.h
+@@ -0,0 +1,88 @@
++// Copyright 2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
++//
++// Redistribution and use in source and binary forms, with or without
++// modification, are permitted provided that the following conditions
++// are met:
++//  * Redistributions of source code must retain the above copyright
++//    notice, this list of conditions and the following disclaimer.
++//  * Redistributions in binary form must reproduce the above copyright
++//    notice, this list of conditions and the following disclaimer in the
++//    documentation and/or other materials provided with the distribution.
++//  * Neither the name of NVIDIA CORPORATION nor the names of its
++//    contributors may be used to endorse or promote products derived
++//    from this software without specific prior written permission.
++//
++// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS ``AS IS'' AND ANY
++// EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
++// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
++// PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR
++// CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
++// EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
++// PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
++// PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
++// OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++
++#ifndef TRITON_PYTORCH_AOTI_LOADER_HOOKS_H
++#define TRITON_PYTORCH_AOTI_LOADER_HOOKS_H
++
++#include <stddef.h>
++#include <stdint.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++#define TRITON_PYTORCH_AOTI_LOADER_HOOKS_ABI_VERSION 1u
++
++typedef struct TRITONPYTORCH_AOTILoaderContext {
++  const char* model_dir;      /* Version directory containing the package. */
++  int32_t device_index;       /* GPU ordinal, or -1 for CPU. */
++  const void* model_identity; /* Opaque ID for this model generation. */
++  void* aoti_loader;          /* Borrowed AOTIModelPackageLoader*, when live. */
++} TRITONPYTORCH_AOTILoaderContext;
++
++/* One lifecycle per distinct package loader, including shared loaders.
++ * model_identity compares equal across instances of the same model generation
++ * and differs across overlapping model loads, even for the same directory.
++ * Context pointers are borrowed for the duration of the callback. A C++ hook
++ * using aoti_loader must match the backend's libtorch ABI. Hooks retaining an
++ * instance's CUDA stream require separate loaders (weight sharing disabled).
++ * A library can also supply the per-model initializer and finalizer. They run
++ * outside the loader lifecycles, once per model generation.
++ *
++ * All callbacks are optional. The backend zero-initializes state and passes
++ * the same slot through both load callbacks. Return 0 for success, or nonzero
++ * with an optional hook-owned error string valid upon return. Callbacks must
++ * handle exceptions internally.
++ *
++ * On normal unload and on failure, pre_unload runs if construction produced
++ * a loader, including after a failed post_load. After destruction, post_unload
++ * runs even if pre_load or package construction failed, and even with null
++ * state. The loader is live only in post_load and pre_unload.
++ */
++typedef struct TRITONPYTORCH_AOTILoaderHooks {
++  uint32_t abi_version;
++  size_t struct_size;
++  int (*pre_load)(
++      const TRITONPYTORCH_AOTILoaderContext*, void** state, const char** error);
++  int (*post_load)(
++      const TRITONPYTORCH_AOTILoaderContext*, void** state, const char** error);
++  void (*pre_unload)(const TRITONPYTORCH_AOTILoaderContext*, void* state);
++  void (*post_unload)(const TRITONPYTORCH_AOTILoaderContext*, void* state);
++} TRITONPYTORCH_AOTILoaderHooks;
++
++/* Export this symbol from MODEL_INIT_LIBRARY. Return a library-owned table
++ * valid until library unload, or NULL for an unsupported ABI. Set abi_version
++ * to the requested version and struct_size to sizeof(your table). Version 1
++ * requires space for all four slots. A larger table may append fields.
++ */
++const TRITONPYTORCH_AOTILoaderHooks* triton_pytorch_get_aoti_loader_hooks(
++    uint32_t abi_version);
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif /* TRITON_PYTORCH_AOTI_LOADER_HOOKS_H */
